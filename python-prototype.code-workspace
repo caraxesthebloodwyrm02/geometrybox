@@ -1,0 +1,30 @@
+{
+  "folders": [
+    {
+      "path": "."
+    }
+  ],
+  "settings": {
+    "python.defaultInterpreterPath": "/home/irfankabir/gruff/workspace/python-prototype/.venv/bin/python",
+    "python.terminal.activateEnvironment": true,
+    "python.terminal.activateEnvInCurrentTerminal": true,
+    "jupyter.notebookFileRoot": "/home/irfankabir/gruff/workspace/python-prototype",
+    "jupyter.askForKernelRestart": false,
+    "python.analysis.extraPaths": [
+      "/home/irfankabir/gruff/workspace/python-prototype/src"
+    ]
+  },
+  "launch": {
+    "version": "0.2.0",
+    "configurations": [
+      {
+        "name": "Python: Current File",
+        "type": "debugpy",
+        "request": "launch",
+        "program": "${file}",
+        "console": "integratedTerminal",
+        "python": "/home/irfankabir/gruff/workspace/python-prototype/.venv/bin/python"
+      }
+    ]
+  }
+}
