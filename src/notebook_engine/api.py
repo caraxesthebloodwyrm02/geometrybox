@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -56,7 +57,14 @@ class LiveNotebookHub:
         for websocket in stale_connections:
             self.disconnect(websocket)
 
-def build_app(*, service: NotebookService, redis_url: str | None = None) -> FastAPI:
+def build_app(
+    *,
+    service: NotebookService,
+    redis_url: str | None = None,
+    rate_limit: RateLimitConfig | None = None,
+) -> FastAPI:
+    from notebook_engine.rate_limiter import RateLimitConfig, install_rate_limiter
+
     service.startup_preflight()
     static_dir = Path(__file__).resolve().parent / 'static'
     hub = LiveNotebookHub(send_timeout_s=5.0)
@@ -79,6 +87,8 @@ def build_app(*, service: NotebookService, redis_url: str | None = None) -> Fast
         lifespan = _lifespan
 
     app = FastAPI(title='notebook-engine', version='0.2.0', lifespan=lifespan)
+    app.state.started_at = time.time()
+    install_rate_limiter(app, config=rate_limit)
     register_handlers(app)
 
     async def publish_manifest(event_type: str, *, extra: dict[str, object] | None = None) -> None:
@@ -113,6 +123,29 @@ def build_app(*, service: NotebookService, redis_url: str | None = None) -> Fast
             'schemaPath': status_report.schema_path,
             'bridgeSchemaPath': status_report.bridge_schema_path,
             'currentRevisionId': status_report.current_revision_id,
+        }
+
+    @app.get('/api/health/dashboard')
+    async def api_health_dashboard() -> dict[str, object]:
+        redis_connected = False
+        breakers: list[dict[str, object]] = []
+
+        if hasattr(app.state, 'redis'):
+            try:
+                await app.state.redis.ping()
+                redis_connected = True
+            except Exception:
+                redis_connected = False
+
+        if hasattr(app.state, 'breakers'):
+            breakers = await app.state.breakers.all_status()
+
+        return {
+            'service': app.title,
+            'version': app.version,
+            'uptime_seconds': round(time.time() - app.state.started_at, 3),
+            'redis': {'connected': redis_connected},
+            'breakers': breakers,
         }
 
     @app.get('/api/grid')

@@ -4,13 +4,29 @@ import argparse
 import logging
 from pathlib import Path
 
+import structlog
 import uvicorn
 
 from notebook_engine.api import build_app
 from notebook_engine.cli import build_service, default_manifest_path
 
-logging.basicConfig(format='%(asctime)s %(levelname)s %(name)s - %(message)s', level=logging.INFO)
-logger = logging.getLogger('notebook-engine')
+structlog.configure(
+    processors=[
+        structlog.stdlib.filter_by_level,
+        structlog.stdlib.add_logger_name,
+        structlog.stdlib.add_log_level,
+        structlog.stdlib.PositionalArgumentsFormatter(),
+        structlog.processors.TimeStamper(fmt="iso"),
+        structlog.processors.StackInfoRenderer(),
+        structlog.dev.ConsoleRenderer(),
+    ],
+    context_class=dict,
+    logger_factory=structlog.stdlib.LoggerFactory(),
+    wrapper_class=structlog.stdlib.BoundLogger,
+    cache_logger_on_first_use=True,
+)
+logging.basicConfig(format="%(message)s", level=logging.INFO)
+logger = structlog.get_logger("notebook-engine")
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -28,12 +44,12 @@ def main() -> None:
     craft_required = not args.allow_missing_craft
     service = build_service(args.manifest_path, craft_required=craft_required)
     logger.info(
-        'starting notebook-engine host=%s port=%d manifest=%s craft_required=%s redis=%s',
-        args.host,
-        args.port,
-        args.manifest_path,
-        craft_required,
-        args.redis_url or 'disabled',
+        "starting notebook-engine",
+        host=args.host,
+        port=args.port,
+        manifest=str(args.manifest_path),
+        craft_required=craft_required,
+        redis=args.redis_url or "disabled",
     )
     app = build_app(service=service, redis_url=args.redis_url)
     uvicorn.run(app, host=args.host, port=args.port, log_level='info')

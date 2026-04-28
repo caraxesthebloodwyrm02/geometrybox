@@ -1,16 +1,16 @@
 from __future__ import annotations
 
-import logging
 import traceback
 import uuid
 from typing import Any
 
+import structlog
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
-logger = logging.getLogger(__name__)
+logger = structlog.get_logger(__name__)
 
 
 # ---------------------------------------------------------------------------
@@ -170,21 +170,22 @@ def _envelope(request: Request, error: ErrorDetail) -> dict:
 # ---------------------------------------------------------------------------
 
 async def handle_api_error(request: Request, exc: APIError) -> JSONResponse:
+    request_id = _get_request_id(request)
     if exc.status_code >= 500:
         logger.error(
-            "APIError %s — %s | request_id=%s | detail=%r",
-            exc.error_code,
-            exc.message,
-            _get_request_id(request),
-            getattr(exc, "_detail", None),
+            "api error",
+            error_code=exc.error_code,
+            message=exc.message,
+            request_id=request_id,
+            detail=getattr(exc, "_detail", None),
             exc_info=exc,
         )
     else:
         logger.info(
-            "APIError %s — %s | request_id=%s",
-            exc.error_code,
-            exc.message,
-            _get_request_id(request),
+            "api error",
+            error_code=exc.error_code,
+            message=exc.message,
+            request_id=request_id,
         )
 
     headers = {}
@@ -243,9 +244,9 @@ async def handle_unhandled_exception(request: Request, exc: Exception) -> JSONRe
     """
     request_id = _get_request_id(request)
     logger.error(
-        "Unhandled exception | request_id=%s\n%s",
-        request_id,
-        traceback.format_exc(),
+        "unhandled exception",
+        request_id=request_id,
+        traceback=traceback.format_exc(),
     )
     return JSONResponse(
         status_code=500,

@@ -10,7 +10,6 @@ from __future__ import annotations
 #   HALF_OPEN  — one probe request allowed through to test recovery
 
 import functools
-import logging
 import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -19,10 +18,11 @@ from enum import Enum
 from typing import Any, Callable
 
 import redis.asyncio as aioredis
+import structlog
 
 from notebook_engine.errors import UpstreamError
 
-logger = logging.getLogger(__name__)
+logger = structlog.get_logger(__name__)
 
 
 class State(str, Enum):
@@ -92,7 +92,7 @@ class CircuitBreaker:
                     retry_after=int(remaining) + 1,
                 )
             await self._transition(State.HALF_OPEN)
-            logger.info("Circuit '%s' → HALF_OPEN (probe allowed)", self.name)
+            logger.info("circuit state change", circuit=self.name, state="half_open")
 
         if state == State.HALF_OPEN or await self._get_state() == State.HALF_OPEN:
             probes = await self._redis.hincrby(_key(self.name), "probes", 1)
@@ -109,7 +109,7 @@ class CircuitBreaker:
             successes = await self._redis.hincrby(_key(self.name), "successes", 1)
             if successes >= self._cfg.success_threshold:
                 await self._reset()
-                logger.info("Circuit '%s' → CLOSED (probe succeeded)", self.name)
+                logger.info("circuit state change", circuit=self.name, state="closed", reason="probe succeeded")
         elif state == State.CLOSED:
             await self._redis.hset(_key(self.name), "failures", 0)
             await self._redis.expire(_key(self.name), self._cfg.ttl)
@@ -119,16 +119,16 @@ class CircuitBreaker:
 
         if state == State.HALF_OPEN:
             await self._transition(State.OPEN)
-            logger.warning("Circuit '%s' probe failed (%s) → re-OPEN", self.name, type(exc).__name__)
+            logger.warning("circuit probe failed", circuit=self.name, error=type(exc).__name__)
             return
 
         failures = await self._redis.hincrby(_key(self.name), "failures", 1)
         await self._redis.expire(_key(self.name), self._cfg.ttl)
-        logger.warning("Circuit '%s' failure %d/%d: %s", self.name, failures, self._cfg.failure_threshold, exc)
+        logger.warning("circuit failure counted", circuit=self.name, failures=failures, threshold=self._cfg.failure_threshold, error=str(exc))
 
         if failures >= self._cfg.failure_threshold:
             await self._transition(State.OPEN)
-            logger.error("Circuit '%s' → OPEN after %d failures", self.name, failures)
+            logger.error("circuit state change", circuit=self.name, state="open", failures=failures)
 
     async def _read_state(self) -> tuple[State, dict]:
         data = await self._redis.hgetall(_key(self.name))

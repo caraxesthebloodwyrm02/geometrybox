@@ -453,3 +453,20 @@ async def test_csv_import_stale_revision_returns_409(client: httpx.AsyncClient) 
         headers={'content-type': 'text/plain'},
     )
     assert res.status_code == 409
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# Health dashboard
+# ═══════════════════════════════════════════════════════════════════════════
+
+
+@pytest.mark.anyio
+async def test_health_dashboard_without_redis(client: httpx.AsyncClient) -> None:
+    res = await client.get('/api/health/dashboard')
+    assert res.status_code == 200
+    body = res.json()
+    assert body['service'] == 'notebook-engine'
+    assert body['version'] == '0.2.0'
+    assert body['uptime_seconds'] >= 0
+    assert body['redis']['connected'] is False
+    assert body['breakers'] == []
