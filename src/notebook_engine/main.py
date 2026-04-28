@@ -19,6 +19,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument('--port', type=int, default=8080)
     parser.add_argument('--manifest-path', type=Path, default=default_manifest_path())
     parser.add_argument('--allow-missing-craft', action='store_true', default=False)
+    parser.add_argument('--redis-url', default=None, help='Redis URL for circuit breakers (e.g. redis://localhost:6379)')
     return parser.parse_args(argv)
 
 
@@ -27,13 +28,14 @@ def main() -> None:
     craft_required = not args.allow_missing_craft
     service = build_service(args.manifest_path, craft_required=craft_required)
     logger.info(
-        'starting notebook-engine host=%s port=%d manifest=%s craft_required=%s',
+        'starting notebook-engine host=%s port=%d manifest=%s craft_required=%s redis=%s',
         args.host,
         args.port,
         args.manifest_path,
         craft_required,
+        args.redis_url or 'disabled',
     )
-    app = build_app(service=service)
+    app = build_app(service=service, redis_url=args.redis_url)
     uvicorn.run(app, host=args.host, port=args.port, log_level='info')
 
 

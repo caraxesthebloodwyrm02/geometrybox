@@ -1,17 +1,23 @@
 from __future__ import annotations
 
 import asyncio
+from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import TYPE_CHECKING
 
-from fastapi import Body, FastAPI, HTTPException, Query, Response, WebSocket, status
+from fastapi import Body, FastAPI, Query, Request, Response, WebSocket, status
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import HTMLResponse, PlainTextResponse
+from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.websockets import WebSocketDisconnect
 
 from notebook_engine.blocks import Block, BlockCreate, BlockValidationError
+from notebook_engine.errors import ConflictError, NotFoundError, ServiceUnavailableError, register_handlers
 from notebook_engine.manifest import NotebookManifest
 from notebook_engine.service import NotebookService
+
+if TYPE_CHECKING:
+    from notebook_engine.circuit_breaker import BreakerRegistry
 
 
 class LiveNotebookHub:
@@ -50,12 +56,30 @@ class LiveNotebookHub:
         for websocket in stale_connections:
             self.disconnect(websocket)
 
-def build_app(*, service: NotebookService) -> FastAPI:
+def build_app(*, service: NotebookService, redis_url: str | None = None) -> FastAPI:
     service.startup_preflight()
     static_dir = Path(__file__).resolve().parent / 'static'
     hub = LiveNotebookHub(send_timeout_s=5.0)
     index_html = (static_dir / 'index.html').read_text(encoding='utf-8')
-    app = FastAPI(title='notebook-engine', version='0.2.0')
+
+    lifespan = None
+    if redis_url is not None:
+        import redis.asyncio as aioredis
+
+        from notebook_engine.circuit_breaker import BreakerRegistry
+
+        @asynccontextmanager
+        async def _lifespan(app: FastAPI):
+            app.state.redis = aioredis.from_url(redis_url, decode_responses=False, max_connections=20)
+            await app.state.redis.ping()
+            app.state.breakers = BreakerRegistry(redis=app.state.redis)
+            yield
+            await app.state.redis.aclose()
+
+        lifespan = _lifespan
+
+    app = FastAPI(title='notebook-engine', version='0.2.0', lifespan=lifespan)
+    register_handlers(app)
 
     async def publish_manifest(event_type: str, *, extra: dict[str, object] | None = None) -> None:
         manifest = service.get_manifest()
@@ -109,7 +133,7 @@ def build_app(*, service: NotebookService) -> FastAPI:
         except BlockValidationError as exc:
             raise RequestValidationError([exc.to_request_error()]) from exc
         except ValueError as exc:
-            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+            raise ConflictError(str(exc)) from exc
         await publish_manifest('manifest.updated', extra={'block': block.model_dump(mode='json')})
         return block
 
@@ -121,9 +145,9 @@ def build_app(*, service: NotebookService) -> FastAPI:
         try:
             _, deleted = service.delete_block(block_id, expected_revision_id=expected_revision_id)
         except ValueError as exc:
-            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+            raise ConflictError(str(exc)) from exc
         if not deleted:
-            raise HTTPException(status_code=404, detail='Block not found')
+            raise NotFoundError('Block not found')
         await publish_manifest('manifest.updated', extra={'blockId': block_id})
         return Response(status_code=status.HTTP_204_NO_CONTENT)
 
@@ -132,7 +156,7 @@ def build_app(*, service: NotebookService) -> FastAPI:
         try:
             service.clear_blocks(expected_revision_id=expected_revision_id)
         except ValueError as exc:
-            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+            raise ConflictError(str(exc)) from exc
         await publish_manifest('manifest.updated', extra={'cleared': True})
         return Response(status_code=status.HTTP_204_NO_CONTENT)
 
@@ -149,7 +173,7 @@ def build_app(*, service: NotebookService) -> FastAPI:
             manifest = NotebookManifest.model_validate(manifest_payload)
             updated = service.replace_manifest(manifest, expected_revision_id=expected_revision_id, actor='api')
         except ValueError as exc:
-            raise HTTPException(status_code=409, detail=str(exc)) from exc
+            raise ConflictError(str(exc)) from exc
         await publish_manifest('manifest.updated')
         return updated.model_dump(mode='json')
 
@@ -165,7 +189,7 @@ def build_app(*, service: NotebookService) -> FastAPI:
     async def api_export_markdown() -> str:
         return service.export_markdown()
 
-    @app.post('/api/exports/csv-import')
+    @app.post('/api/exports/csv-import', response_model=None)
     async def api_csv_import(
         csv_text: str = Body(..., media_type='text/plain'),
         dry_run: bool = Query(default=False),
@@ -180,9 +204,9 @@ def build_app(*, service: NotebookService) -> FastAPI:
                 expected_revision_id=expected_revision_id,
             )
         except ValueError as exc:
-            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+            raise ConflictError(str(exc)) from exc
         if payload.get('aborted'):
-            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=payload)
+            return JSONResponse(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, content=payload)
         if not dry_run:
             await publish_manifest('manifest.updated', extra={'csvImport': payload})
         return payload
@@ -203,7 +227,7 @@ def build_app(*, service: NotebookService) -> FastAPI:
                 metadata={'kind': 'compass.render.failed', 'profile': profile, 'error': str(exc)},
             )
             await hub.broadcast('compass.render.failed', {'profile': profile, 'error': str(exc)})
-            raise HTTPException(status_code=503, detail=str(exc)) from exc
+            raise ServiceUnavailableError(str(exc)) from exc
         await hub.broadcast('compass.render.completed', payload)
         return payload
 
@@ -211,7 +235,7 @@ def build_app(*, service: NotebookService) -> FastAPI:
     async def api_bridge_payload() -> dict[str, object]:
         latest = service.latest_bridge_payload()
         if latest is None:
-            raise HTTPException(status_code=404, detail='No bridge payload has been emitted yet')
+            raise NotFoundError('No bridge payload has been emitted yet')
         return latest
 
     @app.post('/api/bridge/payload')
@@ -246,3 +270,16 @@ def build_app(*, service: NotebookService) -> FastAPI:
 
     app.mount('/static', StaticFiles(directory=str(static_dir)), name='static')
     return app
+
+
+def get_registry(request: Request) -> BreakerRegistry:
+    """FastAPI dependency — returns the BreakerRegistry from app state.
+
+    Raises RuntimeError if Redis is not configured (no --redis-url passed).
+    """
+    if not hasattr(request.app.state, 'breakers'):
+        raise RuntimeError(
+            'Circuit breakers are not available — Redis is not configured. '
+            'Pass --redis-url to notebook-engine to enable them.'
+        )
+    return request.app.state.breakers

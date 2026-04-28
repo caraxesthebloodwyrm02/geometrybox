@@ -111,11 +111,11 @@ async def test_csv_import_rejects_malformed_rows_without_partial(client: httpx.A
     )
     res = await client.post('/api/exports/csv-import', content=csv_text, headers={'content-type': 'text/plain'})
     assert res.status_code == 422
-    assert res.json()['detail']['valid_count'] == 1
-    assert res.json()['detail']['invalid_count'] == 1
-    assert res.json()['detail']['imported_count'] == 0
-    assert res.json()['detail']['aborted'] is True
-    assert any(err.get('field') == 'min_col' for err in res.json()['detail']['errors'])
+    assert res.json()['valid_count'] == 1
+    assert res.json()['invalid_count'] == 1
+    assert res.json()['imported_count'] == 0
+    assert res.json()['aborted'] is True
+    assert any(err.get('field') == 'min_col' for err in res.json()['errors'])
     assert (await client.get('/api/manifest')).json()['blocks'] == []
 
 
@@ -140,10 +140,10 @@ async def test_csv_import_rejects_missing_required_columns(client: httpx.AsyncCl
     csv_text = 'min_col,min_row,label\n2,1,Orphan col\n'
     res = await client.post('/api/exports/csv-import?dry_run=true', content=csv_text, headers={'content-type': 'text/plain'})
     assert res.status_code == 422
-    errors = res.json()['detail']['errors']
+    errors = res.json()['errors']
     assert any(e['field'] == 'max_col' for e in errors)
     assert any(e['field'] == 'max_row' for e in errors)
-    assert res.json()['detail']['valid_count'] == 0
+    assert res.json()['valid_count'] == 0
 
 
 @pytest.mark.anyio
@@ -233,7 +233,7 @@ async def test_csv_import_partial_false_aborts_on_any_error(client: httpx.AsyncC
     )
     res = await client.post('/api/exports/csv-import?partial=false', content=csv_text, headers={'content-type': 'text/plain'})
     assert res.status_code == 422
-    body = res.json()['detail']
+    body = res.json()
     assert body['aborted'] is True
     assert body['imported_count'] == 0
     assert body['invalid_count'] == 1
@@ -376,7 +376,7 @@ async def test_block_create_invalid_tone_returns_422(client: httpx.AsyncClient) 
 async def test_block_delete_nonexistent_returns_404(client: httpx.AsyncClient) -> None:
     res = await client.delete('/api/blocks/does-not-exist')
     assert res.status_code == 404
-    assert 'not found' in res.json()['detail'].lower()
+    assert 'not found' in res.json()['error']['message'].lower()
 
 
 @pytest.mark.anyio
@@ -436,7 +436,7 @@ async def test_compass_status_endpoint(client: httpx.AsyncClient) -> None:
 async def test_bridge_payload_get_before_emit_returns_404(client: httpx.AsyncClient) -> None:
     res = await client.get('/api/bridge/payload')
     assert res.status_code == 404
-    assert 'No bridge payload' in res.json()['detail']
+    assert 'No bridge payload' in res.json()['error']['message']
 
 
 @pytest.mark.anyio
