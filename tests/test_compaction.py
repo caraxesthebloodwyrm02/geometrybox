@@ -78,7 +78,7 @@ class FakeCraftRenderer:
 @pytest.fixture
 def tmp_dir(tmp_path: Path) -> Path:
     """Writable temp directory with schema fixtures."""
-    root = Path(__file__).resolve().parents[2]
+    root = Path(__file__).resolve().parents[1]
     schemas = tmp_path / "schemas"
     schemas.mkdir()
     (schemas / "trust-event-v1.schema.json").write_text("{}")
