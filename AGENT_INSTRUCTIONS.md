@@ -1,7 +1,7 @@
 # Agent Instructions — Python Notebook Engine
 
-**Target branch**: `python-prototype-scaffolding`  
-**Working directory**: `~/gruff/workspace/python-prototype/`  
+**Target branch**: `python-prototype-scaffolding`
+**Working directory**: `~/gruff/workspace/python-prototype/`
 **Goal**: Build a notebook-engine HTTP server in Python that serves a browser canvas with a dot grid, ruled lines, amber margin line, and drag-to-draw block gestures. Grid quantization math lives in Python. The browser frontend is identical to the Rust prototype.
 
 Read this entire document before making any changes. Execute steps in order. Do not skip ahead.
@@ -29,7 +29,7 @@ If `uv` is not installed, run `pip install uv` and retry. Do not use bare `pip` 
 
 Replace Flask with FastAPI + uvicorn. FastAPI gives type-checked routes and automatic JSON serialization via Pydantic — the Python equivalent of Rust's `serde`. This is the only breaking change from the stub.
 
-**File**: `pyproject.toml`  
+**File**: `pyproject.toml`
 **Action**: Replace the entire file with the following content.
 
 ```toml
@@ -109,7 +109,7 @@ mkdir -p ~/gruff/workspace/python-prototype/static
 
 Create the package init file:
 
-**File**: `src/notebook_engine/__init__.py`  
+**File**: `src/notebook_engine/__init__.py`
 **Action**: Create this file as empty (zero bytes).
 
 ```bash
@@ -127,7 +127,7 @@ ls ~/gruff/workspace/python-prototype/src/notebook_engine/
 
 ## Step 4 — Create the grid module
 
-**File**: `src/notebook_engine/grid.py`  
+**File**: `src/notebook_engine/grid.py`
 **Action**: Create this file with exactly the following content.
 
 ```python
@@ -168,7 +168,7 @@ If you see `ModuleNotFoundError: No module named 'notebook_engine'`, the `src/` 
 
 ## Step 5 — Create the grid tests
 
-**File**: `tests/test_grid.py`  
+**File**: `tests/test_grid.py`
 **Action**: Create this file with exactly the following content.
 
 ```python
@@ -227,7 +227,7 @@ If any test fails, fix `grid.py` before proceeding. Do not continue with failing
 
 ### 6a — Write `static/index.html`
 
-**File**: `static/index.html`  
+**File**: `static/index.html`
 **Action**: Create this file with exactly the following content. Do not modify it.
 
 ```html
@@ -284,7 +284,7 @@ If any test fails, fix `grid.py` before proceeding. Do not continue with failing
 
 ### 6b — Write `static/notebook.js`
 
-**File**: `static/notebook.js`  
+**File**: `static/notebook.js`
 **Action**: Create this file with exactly the following content. Do not modify it.
 
 ```javascript
@@ -481,7 +481,7 @@ ls ~/gruff/workspace/python-prototype/static/
 
 ## Step 7 — Create the FastAPI routes
 
-**File**: `src/notebook_engine/api.py`  
+**File**: `src/notebook_engine/api.py`
 **Action**: Create this file with exactly the following content.
 
 ```python
@@ -544,7 +544,7 @@ If `FileNotFoundError: index.html` appears, Step 6a was not completed or the fil
 
 ## Step 8 — Create the main entry point
 
-**File**: `src/notebook_engine/main.py`  
+**File**: `src/notebook_engine/main.py`
 **Action**: Create this file with exactly the following content.
 
 ```python
@@ -595,7 +595,7 @@ Note: `argparse` uses `dest="cell_px"` and `dest="margin_cols"` so that `--cell-
 
 ## Step 9 — Create .gitignore
 
-**File**: `.gitignore`  
+**File**: `.gitignore`
 **Action**: Create this file with exactly the following content.
 
 ```

@@ -4,14 +4,14 @@ from pydantic import BaseModel, ConfigDict, Field
 
 
 class CellCoord(BaseModel):
-    model_config = ConfigDict(frozen=True, extra='forbid')
+    model_config = ConfigDict(frozen=True, extra="forbid")
 
     col: int = Field(ge=0)
     row: int = Field(ge=0)
 
 
 class BlockBounds(BaseModel):
-    model_config = ConfigDict(frozen=True, extra='forbid')
+    model_config = ConfigDict(frozen=True, extra="forbid")
 
     min_col: int = Field(ge=0)
     max_col: int = Field(ge=0)
@@ -20,7 +20,7 @@ class BlockBounds(BaseModel):
 
 
 class GridConfig(BaseModel):
-    model_config = ConfigDict(frozen=True, extra='forbid')
+    model_config = ConfigDict(frozen=True, extra="forbid")
 
     cell_px: int = Field(default=24, gt=0)
     margin_cols: int = Field(default=2, ge=0)

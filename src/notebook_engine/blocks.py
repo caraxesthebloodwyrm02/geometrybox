@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_valida
 
 from notebook_engine.grid import BlockBounds
 
-ALLOWED_TONES = {'amber', 'mint', 'azure', 'rose', 'slate'}
+ALLOWED_TONES = {"amber", "mint", "azure", "rose", "slate"}
 
 
 def utc_now() -> str:
@@ -16,7 +16,7 @@ def utc_now() -> str:
 
 
 class BlockCreate(BaseModel):
-    model_config = ConfigDict(extra='forbid')
+    model_config = ConfigDict(extra="forbid")
 
     min_col: int | None = Field(default=None, ge=0)
     max_col: int | None = Field(default=None, ge=0)
@@ -27,10 +27,10 @@ class BlockCreate(BaseModel):
     start_row: int | None = Field(default=None, ge=0)
     end_col: int | None = Field(default=None, ge=0)
     end_row: int | None = Field(default=None, ge=0)
-    label: str = Field(default='', max_length=80)
-    tone: str = Field(default='amber', min_length=1, max_length=24)
+    label: str = Field(default="", max_length=80)
+    tone: str = Field(default="amber", min_length=1, max_length=24)
 
-    @model_validator(mode='after')
+    @model_validator(mode="after")
     def validate_shape(self) -> BlockCreate:
         bounds_values = [self.min_col, self.max_col, self.min_row, self.max_row]
         points_values = [self.start_col, self.start_row, self.end_col, self.end_row]
@@ -39,13 +39,13 @@ class BlockCreate(BaseModel):
         has_any_points = any(value is not None for value in points_values)
 
         if has_any_bounds and has_any_points:
-            raise ValueError('Provide either bounds fields or start/end fields, not both')
+            raise ValueError("Provide either bounds fields or start/end fields, not both")
         if not has_any_bounds and not has_any_points:
-            raise ValueError('Provide one complete block shape: bounds or start/end')
+            raise ValueError("Provide one complete block shape: bounds or start/end")
         if has_any_bounds and not all(value is not None for value in bounds_values):
-            raise ValueError('Bounds shape requires min_col, max_col, min_row, max_row')
+            raise ValueError("Bounds shape requires min_col, max_col, min_row, max_row")
         if has_any_points and not all(value is not None for value in points_values):
-            raise ValueError('Start/end shape requires start_col, start_row, end_col, end_row')
+            raise ValueError("Start/end shape requires start_col, start_row, end_col, end_row")
         return self
 
     def to_bounds(self) -> BlockBounds:
@@ -71,15 +71,15 @@ class BlockCreate(BaseModel):
 
 
 class Block(BaseModel):
-    model_config = ConfigDict(frozen=True, extra='forbid')
+    model_config = ConfigDict(frozen=True, extra="forbid")
 
     id: str = Field(min_length=1)
     min_col: int = Field(ge=0)
     max_col: int = Field(ge=0)
     min_row: int = Field(ge=0)
     max_row: int = Field(ge=0)
-    label: str = Field(default='', max_length=80)
-    tone: str = Field(default='amber', min_length=1, max_length=24)
+    label: str = Field(default="", max_length=80)
+    tone: str = Field(default="amber", min_length=1, max_length=24)
     created_at: str = Field(default_factory=utc_now)
     updated_at: str = Field(default_factory=utc_now)
 
@@ -127,21 +127,21 @@ class BlockValidationError(ValueError):
         self.input_value = input_value
 
     def to_request_error(self) -> dict[str, object]:
-        loc: tuple[str, ...] = ('body', self.field) if self.field else ('body',)
+        loc: tuple[str, ...] = ("body", self.field) if self.field else ("body",)
         return {
-            'type': 'value_error',
-            'loc': loc,
-            'msg': f'Value error, {self.message}',
-            'input': self.input_value,
-            'ctx': {'error': self.message},
+            "type": "value_error",
+            "loc": loc,
+            "msg": f"Value error, {self.message}",
+            "input": self.input_value,
+            "ctx": {"error": self.message},
         }
 
 
 def _field_for_bounds_error(message: str) -> str | None:
-    if 'min_col must be <=' in message:
-        return 'max_col'
-    if 'min_row must be <=' in message:
-        return 'max_row'
+    if "min_col must be <=" in message:
+        return "max_col"
+    if "min_row must be <=" in message:
+        return "max_row"
     return None
 
 
@@ -154,46 +154,42 @@ def normalize_block_create(
         bounds = payload.to_bounds()
     except ValidationError as exc:
         first_error = exc.errors(include_url=False)[0]
-        message = str(first_error['msg']).removeprefix('Value error, ')
-        loc = first_error.get('loc', ())
+        message = str(first_error["msg"]).removeprefix("Value error, ")
+        loc = first_error.get("loc", ())
         field = loc[0] if loc and isinstance(loc[0], str) else _field_for_bounds_error(message)
-        raise BlockValidationError(message, field=field, input_value=first_error.get('input')) from exc
+        raise BlockValidationError(message, field=field, input_value=first_error.get("input")) from exc
 
     if bounds.min_col < margin_cols:
         raise BlockValidationError(
-            f'min_col must be >= margin_cols ({margin_cols})',
-            field='min_col',
+            f"min_col must be >= margin_cols ({margin_cols})",
+            field="min_col",
             input_value=bounds.min_col,
         )
 
     if bounds.min_col > bounds.max_col:
-        raise BlockValidationError('min_col must be <= max_col', field='max_col', input_value=bounds.max_col)
+        raise BlockValidationError("min_col must be <= max_col", field="max_col", input_value=bounds.max_col)
     if bounds.min_row > bounds.max_row:
-        raise BlockValidationError('min_row must be <= max_row', field='max_row', input_value=bounds.max_row)
+        raise BlockValidationError("min_row must be <= max_row", field="max_row", input_value=bounds.max_row)
 
     label = payload.label.strip()
     tone = payload.tone.strip().lower()
     if tone not in ALLOWED_TONES:
         raise BlockValidationError(
-            f'tone must be one of: {", ".join(sorted(ALLOWED_TONES))}',
-            field='tone',
+            f"tone must be one of: {', '.join(sorted(ALLOWED_TONES))}",
+            field="tone",
             input_value=payload.tone,
         )
     return bounds, label, tone
 
 
 class BlockStore(Protocol):
-    def list(self) -> list[Block]:
-        ...
+    def list(self) -> list[Block]: ...
 
-    def create(self, bounds: BlockBounds, *, label: str, tone: str) -> Block:
-        ...
+    def create(self, bounds: BlockBounds, *, label: str, tone: str) -> Block: ...
 
-    def delete(self, block_id: str) -> bool:
-        ...
+    def delete(self, block_id: str) -> bool: ...
 
-    def clear(self) -> None:
-        ...
+    def clear(self) -> None: ...
 
 
 class InMemoryBlockStore:

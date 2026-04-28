@@ -30,12 +30,14 @@ logger = structlog.get_logger("notebook-engine")
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description='notebook-engine')
-    parser.add_argument('--host', default='127.0.0.1')
-    parser.add_argument('--port', type=int, default=8080)
-    parser.add_argument('--manifest-path', type=Path, default=default_manifest_path())
-    parser.add_argument('--allow-missing-craft', action='store_true', default=False)
-    parser.add_argument('--redis-url', default=None, help='Redis URL for circuit breakers (e.g. redis://localhost:6379)')
+    parser = argparse.ArgumentParser(description="notebook-engine")
+    parser.add_argument("--host", default="127.0.0.1")
+    parser.add_argument("--port", type=int, default=8080)
+    parser.add_argument("--manifest-path", type=Path, default=default_manifest_path())
+    parser.add_argument("--allow-missing-craft", action="store_true", default=False)
+    parser.add_argument(
+        "--redis-url", default=None, help="Redis URL for circuit breakers (e.g. redis://localhost:6379)"
+    )
     return parser.parse_args(argv)
 
 
@@ -52,8 +54,8 @@ def main() -> None:
         redis=args.redis_url or "disabled",
     )
     app = build_app(service=service, redis_url=args.redis_url)
-    uvicorn.run(app, host=args.host, port=args.port, log_level='info')
+    uvicorn.run(app, host=args.host, port=args.port, log_level="info")
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()

@@ -19,6 +19,7 @@ from notebook_engine.service import NotebookService
 
 if TYPE_CHECKING:
     from notebook_engine.circuit_breaker import BreakerRegistry
+    from notebook_engine.rate_limiter import RateLimitConfig
 
 
 class LiveNotebookHub:
@@ -45,7 +46,7 @@ class LiveNotebookHub:
             return
 
         evt_id = self.next_evt_id()
-        message: dict[str, object] = {'type': event_type, 'evt': evt_id, **payload}
+        message: dict[str, object] = {"type": event_type, "evt": evt_id, **payload}
         stale_connections: list[WebSocket] = []
         for websocket in self._connections:
             try:
@@ -57,6 +58,7 @@ class LiveNotebookHub:
         for websocket in stale_connections:
             self.disconnect(websocket)
 
+
 def build_app(
     *,
     service: NotebookService,
@@ -66,9 +68,9 @@ def build_app(
     from notebook_engine.rate_limiter import install_rate_limiter
 
     service.startup_preflight()
-    static_dir = Path(__file__).resolve().parent / 'static'
+    static_dir = Path(__file__).resolve().parent / "static"
     hub = LiveNotebookHub(send_timeout_s=5.0)
-    index_html = (static_dir / 'index.html').read_text(encoding='utf-8')
+    index_html = (static_dir / "index.html").read_text(encoding="utf-8")
 
     lifespan = None
     if redis_url is not None:
@@ -86,7 +88,7 @@ def build_app(
 
         lifespan = _lifespan
 
-    app = FastAPI(title='notebook-engine', version='0.2.0', lifespan=lifespan)
+    app = FastAPI(title="notebook-engine", version="0.2.0", lifespan=lifespan)
     app.state.started_at = time.time()
     install_rate_limiter(app, config=rate_limit)
     register_handlers(app)
@@ -94,69 +96,69 @@ def build_app(
     async def publish_manifest(event_type: str, *, extra: dict[str, object] | None = None) -> None:
         manifest = service.get_manifest()
         payload: dict[str, object] = {
-            'revisionId': manifest.current_revision_id,
-            'manifest': manifest.model_dump(mode='json'),
-            'blocks': [block.model_dump(mode='json') for block in manifest.blocks],
+            "revisionId": manifest.current_revision_id,
+            "manifest": manifest.model_dump(mode="json"),
+            "blocks": [block.model_dump(mode="json") for block in manifest.blocks],
         }
         if extra:
             payload.update(extra)
         await hub.broadcast(event_type, payload)
         await hub.broadcast(
-            'revision.created',
+            "revision.created",
             {
-                'revision': manifest.revisions[-1].model_dump(mode='json'),
-                'event': manifest.events[-1].model_dump(mode='json'),
+                "revision": manifest.revisions[-1].model_dump(mode="json"),
+                "event": manifest.events[-1].model_dump(mode="json"),
             },
         )
 
-    @app.get('/', response_class=HTMLResponse, include_in_schema=False)
+    @app.get("/", response_class=HTMLResponse, include_in_schema=False)
     async def index() -> str:
         return index_html
 
-    @app.get('/api/health')
+    @app.get("/api/health")
     async def api_health() -> dict[str, object]:
         status_report = service.health_status()
         return {
-            'craftReady': status_report.craft_ready,
-            'craftDetail': status_report.craft_detail,
-            'manifestPath': status_report.manifest_path,
-            'schemaPath': status_report.schema_path,
-            'bridgeSchemaPath': status_report.bridge_schema_path,
-            'currentRevisionId': status_report.current_revision_id,
+            "craftReady": status_report.craft_ready,
+            "craftDetail": status_report.craft_detail,
+            "manifestPath": status_report.manifest_path,
+            "schemaPath": status_report.schema_path,
+            "bridgeSchemaPath": status_report.bridge_schema_path,
+            "currentRevisionId": status_report.current_revision_id,
         }
 
-    @app.get('/api/health/dashboard')
+    @app.get("/api/health/dashboard")
     async def api_health_dashboard() -> dict[str, object]:
         redis_connected = False
         breakers: list[dict[str, object]] = []
 
-        if hasattr(app.state, 'redis'):
+        if hasattr(app.state, "redis"):
             try:
                 await app.state.redis.ping()
                 redis_connected = True
             except Exception:
                 redis_connected = False
 
-        if hasattr(app.state, 'breakers'):
+        if hasattr(app.state, "breakers"):
             breakers = await app.state.breakers.all_status()
 
         return {
-            'service': app.title,
-            'version': app.version,
-            'uptime_seconds': round(time.time() - app.state.started_at, 3),
-            'redis': {'connected': redis_connected},
-            'breakers': breakers,
+            "service": app.title,
+            "version": app.version,
+            "uptime_seconds": round(time.time() - app.state.started_at, 3),
+            "redis": {"connected": redis_connected},
+            "breakers": breakers,
         }
 
-    @app.get('/api/grid')
+    @app.get("/api/grid")
     async def api_grid() -> dict[str, object]:
-        return service.get_grid().model_dump(mode='json')
+        return service.get_grid().model_dump(mode="json")
 
-    @app.get('/api/blocks', response_model=list[Block])
+    @app.get("/api/blocks", response_model=list[Block])
     async def api_blocks() -> list[Block]:
         return service.list_blocks()
 
-    @app.post('/api/blocks', response_model=Block, status_code=status.HTTP_201_CREATED)
+    @app.post("/api/blocks", response_model=Block, status_code=status.HTTP_201_CREATED)
     async def api_blocks_create(
         payload: BlockCreate,
         expected_revision_id: str | None = Query(default=None),
@@ -167,10 +169,10 @@ def build_app(
             raise RequestValidationError([exc.to_request_error()]) from exc
         except ValueError as exc:
             raise ConflictError(str(exc)) from exc
-        await publish_manifest('manifest.updated', extra={'block': block.model_dump(mode='json')})
+        await publish_manifest("manifest.updated", extra={"block": block.model_dump(mode="json")})
         return block
 
-    @app.delete('/api/blocks/{block_id}', status_code=status.HTTP_204_NO_CONTENT)
+    @app.delete("/api/blocks/{block_id}", status_code=status.HTTP_204_NO_CONTENT)
     async def api_blocks_delete(
         block_id: str,
         expected_revision_id: str | None = Query(default=None),
@@ -180,51 +182,51 @@ def build_app(
         except ValueError as exc:
             raise ConflictError(str(exc)) from exc
         if not deleted:
-            raise NotFoundError('Block not found')
-        await publish_manifest('manifest.updated', extra={'blockId': block_id})
+            raise NotFoundError("Block not found")
+        await publish_manifest("manifest.updated", extra={"blockId": block_id})
         return Response(status_code=status.HTTP_204_NO_CONTENT)
 
-    @app.post('/api/blocks/clear', status_code=status.HTTP_204_NO_CONTENT)
+    @app.post("/api/blocks/clear", status_code=status.HTTP_204_NO_CONTENT)
     async def api_blocks_clear(expected_revision_id: str | None = Query(default=None)) -> Response:
         try:
             service.clear_blocks(expected_revision_id=expected_revision_id)
         except ValueError as exc:
             raise ConflictError(str(exc)) from exc
-        await publish_manifest('manifest.updated', extra={'cleared': True})
+        await publish_manifest("manifest.updated", extra={"cleared": True})
         return Response(status_code=status.HTTP_204_NO_CONTENT)
 
-    @app.get('/api/manifest')
+    @app.get("/api/manifest")
     async def api_manifest() -> dict[str, object]:
-        return service.get_manifest().model_dump(mode='json')
+        return service.get_manifest().model_dump(mode="json")
 
-    @app.put('/api/manifest')
+    @app.put("/api/manifest")
     async def api_manifest_put(
         manifest_payload: dict[str, object] = Body(...),  # noqa: B008
         expected_revision_id: str | None = Query(default=None),
     ) -> dict[str, object]:
         try:
             manifest = NotebookManifest.model_validate(manifest_payload)
-            updated = service.replace_manifest(manifest, expected_revision_id=expected_revision_id, actor='api')
+            updated = service.replace_manifest(manifest, expected_revision_id=expected_revision_id, actor="api")
         except ValueError as exc:
             raise ConflictError(str(exc)) from exc
-        await publish_manifest('manifest.updated')
-        return updated.model_dump(mode='json')
+        await publish_manifest("manifest.updated")
+        return updated.model_dump(mode="json")
 
-    @app.get('/api/revisions')
+    @app.get("/api/revisions")
     async def api_revisions(limit: int = Query(default=20, ge=1, le=200)) -> list[dict[str, object]]:
-        return [revision.model_dump(mode='json') for revision in service.list_revisions(limit=limit)]
+        return [revision.model_dump(mode="json") for revision in service.list_revisions(limit=limit)]
 
-    @app.get('/api/events')
+    @app.get("/api/events")
     async def api_events(limit: int = Query(default=50, ge=1, le=200)) -> list[dict[str, object]]:
-        return [event.model_dump(mode='json') for event in service.list_events(limit=limit)]
+        return [event.model_dump(mode="json") for event in service.list_events(limit=limit)]
 
-    @app.get('/api/exports/markdown', response_class=PlainTextResponse)
+    @app.get("/api/exports/markdown", response_class=PlainTextResponse)
     async def api_export_markdown() -> str:
         return service.export_markdown()
 
-    @app.post('/api/exports/csv-import', response_model=None)
+    @app.post("/api/exports/csv-import", response_model=None)
     async def api_csv_import(
-        csv_text: str = Body(..., media_type='text/plain'),
+        csv_text: str = Body(..., media_type="text/plain"),
         dry_run: bool = Query(default=False),
         partial: bool = Query(default=False),
         expected_revision_id: str | None = Query(default=None),
@@ -238,70 +240,70 @@ def build_app(
             )
         except ValueError as exc:
             raise ConflictError(str(exc)) from exc
-        if payload.get('aborted'):
+        if payload.get("aborted"):
             return JSONResponse(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, content=payload)
         if not dry_run:
-            await publish_manifest('manifest.updated', extra={'csvImport': payload})
+            await publish_manifest("manifest.updated", extra={"csvImport": payload})
         return payload
 
-    @app.get('/api/compass/status')
+    @app.get("/api/compass/status")
     async def api_compass_status() -> dict[str, object]:
         return service.compass_status()
 
-    @app.post('/api/compass/render')
-    async def api_compass_render(profile: str = Query(default='default')) -> dict[str, object]:
-        await hub.broadcast('compass.render.started', {'profile': profile})
+    @app.post("/api/compass/render")
+    async def api_compass_render(profile: str = Query(default="default")) -> dict[str, object]:
+        await hub.broadcast("compass.render.started", {"profile": profile})
         try:
             payload = service.render_compass(profile=profile)
         except RuntimeError as exc:
             service.emit_audit_event(
-                tool='compass.render',
-                status='failure',
-                metadata={'kind': 'compass.render.failed', 'profile': profile, 'error': str(exc)},
+                tool="compass.render",
+                status="failure",
+                metadata={"kind": "compass.render.failed", "profile": profile, "error": str(exc)},
             )
-            await hub.broadcast('compass.render.failed', {'profile': profile, 'error': str(exc)})
+            await hub.broadcast("compass.render.failed", {"profile": profile, "error": str(exc)})
             raise ServiceUnavailableError(str(exc)) from exc
-        await hub.broadcast('compass.render.completed', payload)
+        await hub.broadcast("compass.render.completed", payload)
         return payload
 
-    @app.get('/api/bridge/payload')
+    @app.get("/api/bridge/payload")
     async def api_bridge_payload() -> dict[str, object]:
         latest = service.latest_bridge_payload()
         if latest is None:
-            raise NotFoundError('No bridge payload has been emitted yet')
+            raise NotFoundError("No bridge payload has been emitted yet")
         return latest
 
-    @app.post('/api/bridge/payload')
+    @app.post("/api/bridge/payload")
     async def api_bridge_payload_emit() -> dict[str, object]:
         payload = service.emit_bridge_payload()
-        await hub.broadcast('export.generated', payload)
+        await hub.broadcast("export.generated", payload)
         return payload
 
-    @app.websocket('/ws')
+    @app.websocket("/ws")
     async def websocket_events(websocket: WebSocket) -> None:
         await hub.connect(websocket)
         manifest = service.get_manifest()
         try:
             await websocket.send_json(
                 {
-                    'type': 'hello',
-                    'evt': hub.next_evt_id(),
-                    'revisionId': manifest.current_revision_id,
-                    'manifest': manifest.model_dump(mode='json'),
-                    'blocks': [block.model_dump(mode='json') for block in manifest.blocks],
-                    'revisions': [revision.model_dump(mode='json') for revision in service.list_revisions(limit=5)],
+                    "type": "hello",
+                    "evt": hub.next_evt_id(),
+                    "revisionId": manifest.current_revision_id,
+                    "manifest": manifest.model_dump(mode="json"),
+                    "blocks": [block.model_dump(mode="json") for block in manifest.blocks],
+                    "revisions": [revision.model_dump(mode="json") for revision in service.list_revisions(limit=5)],
                 }
             )
             while True:
                 message = await websocket.receive()
-                if message.get('type') == 'websocket.disconnect':
+                if message.get("type") == "websocket.disconnect":
                     break
         except WebSocketDisconnect:
             pass
         finally:
             hub.disconnect(websocket)
 
-    app.mount('/static', StaticFiles(directory=str(static_dir)), name='static')
+    app.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
     return app
 
 
@@ -310,9 +312,9 @@ def get_registry(request: Request) -> BreakerRegistry:
 
     Raises RuntimeError if Redis is not configured (no --redis-url passed).
     """
-    if not hasattr(request.app.state, 'breakers'):
+    if not hasattr(request.app.state, "breakers"):
         raise RuntimeError(
-            'Circuit breakers are not available — Redis is not configured. '
-            'Pass --redis-url to notebook-engine to enable them.'
+            "Circuit breakers are not available — Redis is not configured. "
+            "Pass --redis-url to notebook-engine to enable them."
         )
     return request.app.state.breakers

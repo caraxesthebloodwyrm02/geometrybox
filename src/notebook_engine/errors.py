@@ -17,6 +17,7 @@ logger = structlog.get_logger(__name__)
 # Error envelope — every error response uses this shape
 # ---------------------------------------------------------------------------
 
+
 class ErrorDetail(BaseModel):
     code: str
     message: str
@@ -33,6 +34,7 @@ class ErrorEnvelope(BaseModel):
 # ---------------------------------------------------------------------------
 # Exception hierarchy
 # ---------------------------------------------------------------------------
+
 
 class APIError(Exception):
     """Base for all errors that surface a structured envelope to the client."""
@@ -128,6 +130,7 @@ class InternalError(APIError):
 # Request-ID middleware
 # ---------------------------------------------------------------------------
 
+
 class RequestIDMiddleware:
     """Stamps every request with an X-Request-ID and echoes it in the response."""
 
@@ -169,6 +172,7 @@ def _envelope(request: Request, error: ErrorDetail) -> dict:
 # Exception handlers
 # ---------------------------------------------------------------------------
 
+
 async def handle_api_error(request: Request, exc: APIError) -> JSONResponse:
     request_id = _get_request_id(request)
     if exc.status_code >= 500:
@@ -208,9 +212,7 @@ async def handle_api_error(request: Request, exc: APIError) -> JSONResponse:
     )
 
 
-async def handle_request_validation_error(
-    request: Request, exc: RequestValidationError
-) -> JSONResponse:
+async def handle_request_validation_error(request: Request, exc: RequestValidationError) -> JSONResponse:
     """Maps FastAPI/Pydantic validation errors to the standard 422 envelope."""
     errors = exc.errors()
     first = errors[0] if errors else {}
@@ -218,9 +220,7 @@ async def handle_request_validation_error(
     loc = first.get("loc", ())[1:]
     field = ".".join(str(part) for part in loc) or None
     message = (
-        f"'{field}' {first.get('msg', 'is invalid')}."
-        if field
-        else "The request contains invalid or missing fields."
+        f"'{field}' {first.get('msg', 'is invalid')}." if field else "The request contains invalid or missing fields."
     )
     return JSONResponse(
         status_code=422,
@@ -254,10 +254,7 @@ async def handle_unhandled_exception(request: Request, exc: Exception) -> JSONRe
             request,
             ErrorDetail(
                 code="internal_error",
-                message=(
-                    f"Something went wrong on our end. "
-                    f"Quote reference {request_id} when contacting support."
-                ),
+                message=(f"Something went wrong on our end. Quote reference {request_id} when contacting support."),
                 retry=True,
             ),
         ),
@@ -268,6 +265,7 @@ async def handle_unhandled_exception(request: Request, exc: Exception) -> JSONRe
 # ---------------------------------------------------------------------------
 # Registration helper
 # ---------------------------------------------------------------------------
+
 
 def register_handlers(app: FastAPI) -> None:
     """Wire error handlers and RequestIDMiddleware into a FastAPI app."""

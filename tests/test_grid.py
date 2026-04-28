@@ -10,8 +10,8 @@ def test_quantize_whole_cells() -> None:
 
 def test_quantize_respects_bounds() -> None:
     grid = UniversalGrid(GridConfig(cell_px=24, margin_cols=2, cols=5, rows=4))
-    assert grid.quantize(-10.0, -10.0).model_dump() == {'col': 2, 'row': 0}
-    assert grid.quantize(10_000.0, 10_000.0).model_dump() == {'col': 4, 'row': 3}
+    assert grid.quantize(-10.0, -10.0).model_dump() == {"col": 2, "row": 0}
+    assert grid.quantize(10_000.0, 10_000.0).model_dump() == {"col": 4, "row": 3}
 
 
 def test_clamp_bounds() -> None:

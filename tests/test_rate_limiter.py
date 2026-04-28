@@ -14,7 +14,7 @@ from notebook_engine.test_doubles import make_notebook_service
 
 class TestClientId:
     def test_x_forwarded_for(self):
-        scope = {
+        _scope = {
             "type": "http",
             "headers": [(b"x-forwarded-for", b"10.0.0.1, 10.0.0.2")],
             "client": ("127.0.0.1", 12345),
@@ -62,6 +62,7 @@ async def env(tmp_path: Path):
         yield app, cfg, client
 
     with mock.patch("redis.asyncio.from_url", return_value=fake_redis):
+
         async def shutdown_receive():
             return {"type": "lifespan.shutdown"}
 

@@ -95,11 +95,13 @@ class RateLimitMiddleware:
         async def send_with_headers(message):
             if message["type"] == "http.response.start":
                 headers = list(message.get("headers", []))
-                headers.extend([
-                    (b"x-ratelimit-limit", str(self._cfg.max_requests).encode()),
-                    (b"x-ratelimit-remaining", str(remaining).encode()),
-                    (b"x-ratelimit-reset", str(reset).encode()),
-                ])
+                headers.extend(
+                    [
+                        (b"x-ratelimit-limit", str(self._cfg.max_requests).encode()),
+                        (b"x-ratelimit-remaining", str(remaining).encode()),
+                        (b"x-ratelimit-reset", str(reset).encode()),
+                    ]
+                )
                 message["headers"] = headers
             await send(message)
 

@@ -10,7 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from notebook_engine.blocks import Block
 from notebook_engine.grid import GridConfig
 
-SchemaVersion = Literal['notebook-manifest-v1']
+SchemaVersion = Literal["notebook-manifest-v1"]
 
 
 def utc_now() -> str:
@@ -18,42 +18,42 @@ def utc_now() -> str:
 
 
 class ArtifactRef(BaseModel):
-    model_config = ConfigDict(extra='forbid')
+    model_config = ConfigDict(extra="forbid")
 
     artifact_type: str
     path: str
     created_at: str = Field(default_factory=utc_now)
-    profile: str = 'default'
+    profile: str = "default"
     metadata: dict[str, Any] = Field(default_factory=dict)
 
 
 class NotebookEvent(BaseModel):
-    model_config = ConfigDict(extra='forbid')
+    model_config = ConfigDict(extra="forbid")
 
     event_id: str
     revision_id: str
     timestamp: str = Field(default_factory=utc_now)
-    actor: str = 'system'
+    actor: str = "system"
     kind: str
     summary: str
     data: dict[str, Any] = Field(default_factory=dict)
 
 
 class NotebookRevision(BaseModel):
-    model_config = ConfigDict(extra='forbid')
+    model_config = ConfigDict(extra="forbid")
 
     revision_id: str
     number: int = Field(ge=0)
     parent_revision_id: str | None = None
     created_at: str = Field(default_factory=utc_now)
-    actor: str = 'system'
+    actor: str = "system"
     summary: str
     event_id: str
     snapshot_hash: str
 
 
 class CompassMetrics(BaseModel):
-    model_config = ConfigDict(extra='forbid')
+    model_config = ConfigDict(extra="forbid")
 
     density: float = 0.0
     tone_distribution: dict[str, float] = Field(default_factory=dict)
@@ -67,7 +67,7 @@ class CompassMetrics(BaseModel):
 
 
 class CompassState(BaseModel):
-    model_config = ConfigDict(extra='forbid')
+    model_config = ConfigDict(extra="forbid")
 
     renderer: str | None = None
     last_profile: str | None = None
@@ -78,7 +78,7 @@ class CompassState(BaseModel):
 
 
 class IntegrationMetadata(BaseModel):
-    model_config = ConfigDict(extra='forbid')
+    model_config = ConfigDict(extra="forbid")
 
     compass: CompassState = Field(default_factory=CompassState)
     heatmap_artifacts: list[ArtifactRef] = Field(default_factory=list)
@@ -87,11 +87,11 @@ class IntegrationMetadata(BaseModel):
 
 
 class NotebookManifest(BaseModel):
-    model_config = ConfigDict(extra='forbid')
+    model_config = ConfigDict(extra="forbid")
 
-    schema_version: SchemaVersion = 'notebook-manifest-v1'
-    notebook_id: str = Field(default_factory=lambda: f'lo7-{uuid4().hex[:10]}')
-    board_title: str = 'LO7 Notebook'
+    schema_version: SchemaVersion = "notebook-manifest-v1"
+    notebook_id: str = Field(default_factory=lambda: f"lo7-{uuid4().hex[:10]}")
+    board_title: str = "LO7 Notebook"
     created_at: str = Field(default_factory=utc_now)
     updated_at: str = Field(default_factory=utc_now)
     grid: GridConfig = Field(default_factory=GridConfig)
@@ -126,27 +126,27 @@ class NotebookManifest(BaseModel):
 
     def snapshot_hash(self) -> str:
         payload = self.model_dump(
-            mode='json',
-            exclude={'events', 'revisions', 'current_revision_id', 'created_at', 'updated_at'},
+            mode="json",
+            exclude={"events", "revisions", "current_revision_id", "created_at", "updated_at"},
         )
-        encoded = str(payload).encode('utf-8')
+        encoded = str(payload).encode("utf-8")
         return sha256(encoded).hexdigest()
 
 
 def create_default_manifest(*, grid: GridConfig | None = None, notebook_id: str | None = None) -> NotebookManifest:
-    manifest = NotebookManifest(grid=grid or GridConfig(), notebook_id=notebook_id or f'lo7-{uuid4().hex[:10]}')
+    manifest = NotebookManifest(grid=grid or GridConfig(), notebook_id=notebook_id or f"lo7-{uuid4().hex[:10]}")
     bootstrap_event = NotebookEvent(
-        event_id='evt-bootstrap',
-        revision_id='rev-bootstrap',
-        actor='system',
-        kind='manifest.bootstrap',
-        summary='Initialized manifest',
+        event_id="evt-bootstrap",
+        revision_id="rev-bootstrap",
+        actor="system",
+        kind="manifest.bootstrap",
+        summary="Initialized manifest",
     )
     bootstrap_revision = NotebookRevision(
-        revision_id='rev-bootstrap',
+        revision_id="rev-bootstrap",
         number=0,
-        actor='system',
-        summary='Initialized manifest',
+        actor="system",
+        summary="Initialized manifest",
         event_id=bootstrap_event.event_id,
         snapshot_hash=manifest.snapshot_hash(),
     )

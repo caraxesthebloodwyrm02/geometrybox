@@ -38,19 +38,19 @@ from notebook_engine.test_doubles import make_notebook_service
 
 class TestBlockValidationErrorRequestFormat:
     def test_to_request_error_with_field(self):
-        err = BlockValidationError('bad value', field='min_col', input_value=0)
+        err = BlockValidationError("bad value", field="min_col", input_value=0)
         out = err.to_request_error()
-        assert out['type'] == 'value_error'
-        assert out['loc'] == ('body', 'min_col')
-        assert 'bad value' in out['msg']
-        assert out['input'] == 0
-        assert out['ctx']['error'] == 'bad value'
+        assert out["type"] == "value_error"
+        assert out["loc"] == ("body", "min_col")
+        assert "bad value" in out["msg"]
+        assert out["input"] == 0
+        assert out["ctx"]["error"] == "bad value"
 
     def test_to_request_error_without_field(self):
-        err = BlockValidationError('generic error', field=None, input_value=None)
+        err = BlockValidationError("generic error", field=None, input_value=None)
         out = err.to_request_error()
-        assert out['loc'] == ('body',)
-        assert out['input'] is None
+        assert out["loc"] == ("body",)
+        assert out["input"] is None
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -60,13 +60,13 @@ class TestBlockValidationErrorRequestFormat:
 
 class TestFieldForBoundsError:
     def test_min_col_message(self):
-        assert _field_for_bounds_error('min_col must be <= max_col') == 'max_col'
+        assert _field_for_bounds_error("min_col must be <= max_col") == "max_col"
 
     def test_min_row_message(self):
-        assert _field_for_bounds_error('min_row must be <= max_row') == 'max_row'
+        assert _field_for_bounds_error("min_row must be <= max_row") == "max_row"
 
     def test_unrecognized_message(self):
-        assert _field_for_bounds_error('something else entirely') is None
+        assert _field_for_bounds_error("something else entirely") is None
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -82,27 +82,27 @@ class TestInMemoryBlockStore:
     def test_create_and_list(self):
         store = InMemoryBlockStore()
         bounds = BlockBounds(min_col=2, max_col=5, min_row=1, max_row=3)
-        block = store.create(bounds, label='Test', tone='amber')
-        assert block.label == 'Test'
+        block = store.create(bounds, label="Test", tone="amber")
+        assert block.label == "Test"
         assert len(store.list()) == 1
         assert store.list()[0].id == block.id
 
     def test_delete_existing_returns_true(self):
         store = InMemoryBlockStore()
         bounds = BlockBounds(min_col=2, max_col=5, min_row=1, max_row=3)
-        block = store.create(bounds, label='Del', tone='mint')
+        block = store.create(bounds, label="Del", tone="mint")
         assert store.delete(block.id) is True
         assert store.list() == []
 
     def test_delete_nonexistent_returns_false(self):
         store = InMemoryBlockStore()
-        assert store.delete('nonexistent-id') is False
+        assert store.delete("nonexistent-id") is False
 
     def test_clear_removes_all(self):
         store = InMemoryBlockStore()
         bounds = BlockBounds(min_col=2, max_col=5, min_row=1, max_row=3)
-        store.create(bounds, label='A', tone='amber')
-        store.create(bounds, label='B', tone='mint')
+        store.create(bounds, label="A", tone="amber")
+        store.create(bounds, label="B", tone="mint")
         assert len(store.list()) == 2
         store.clear()
         assert store.list() == []
@@ -116,15 +116,15 @@ class TestInMemoryBlockStore:
 class TestCreateBlockForGrid:
     def test_happy_path(self):
         store = InMemoryBlockStore()
-        payload = BlockCreate(min_col=2, max_col=5, min_row=1, max_row=3, tone='azure')
+        payload = BlockCreate(min_col=2, max_col=5, min_row=1, max_row=3, tone="azure")
         block = create_block_for_grid(store, payload, margin_cols=2)
-        assert block.tone == 'azure'
+        assert block.tone == "azure"
         assert len(store.list()) == 1
 
     def test_margin_violation_raises(self):
         store = InMemoryBlockStore()
         payload = BlockCreate(min_col=0, max_col=5, min_row=1, max_row=3)
-        with pytest.raises(BlockValidationError, match='margin_cols'):
+        with pytest.raises(BlockValidationError, match="margin_cols"):
             create_block_for_grid(store, payload, margin_cols=2)
 
 
@@ -210,7 +210,7 @@ class TestManifestBranches:
 
     def test_head_revision_returns_none_when_id_not_found(self):
         m = create_default_manifest()
-        m.current_revision_id = 'rev-nonexistent'
+        m.current_revision_id = "rev-nonexistent"
         assert m.head_revision() is None
 
     def test_get_next_revision_number(self):
@@ -273,17 +273,17 @@ class TestRenderHeatmapHtml:
     def test_heatmap_empty_board(self, tmp_path: Path):
         svc = make_notebook_service(tmp_path)
         html = svc.render_heatmap_html()
-        assert 'LO7 Heatmap' in html
-        assert '0 blocks' in html
-        assert '0.00%' in html
+        assert "LO7 Heatmap" in html
+        assert "0 blocks" in html
+        assert "0.00%" in html
 
     def test_heatmap_with_blocks(self, tmp_path: Path):
         svc = make_notebook_service(tmp_path)
-        svc.create_block(BlockCreate(min_col=2, max_col=4, min_row=1, max_row=2, label='Heat', tone='amber'))
+        svc.create_block(BlockCreate(min_col=2, max_col=4, min_row=1, max_row=2, label="Heat", tone="amber"))
         html = svc.render_heatmap_html()
-        assert 'Heat' in html
-        assert 'amber' in html
-        assert '1 blocks' in html
+        assert "Heat" in html
+        assert "amber" in html
+        assert "1 blocks" in html
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -301,12 +301,12 @@ class TestLatestBridgePayload:
         svc.emit_bridge_payload()
         result = svc.latest_bridge_payload()
         assert result is not None
-        assert 'payload' in result
+        assert "payload" in result
 
-        artifact_path = Path(result['artifact']['path'])
+        artifact_path = Path(result["artifact"]["path"])
         artifact_path.unlink()
         stale = svc.latest_bridge_payload()
-        assert stale['missing'] is True
+        assert stale["missing"] is True
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -319,24 +319,24 @@ class TestCompaction:
         svc = make_notebook_service(tmp_path, max_inline_history=500)
         manifest = svc.get_manifest()
         manifest.max_revisions = 5
-        svc.replace_manifest(manifest, expected_revision_id=None, actor='test')
+        svc.replace_manifest(manifest, expected_revision_id=None, actor="test")
         for i in range(n_blocks):
             svc.create_block(
-                BlockCreate(min_col=2, max_col=4, min_row=i, max_row=i + 1, label=f"B{i}", tone='amber'),
+                BlockCreate(min_col=2, max_col=4, min_row=i, max_row=i + 1, label=f"B{i}", tone="amber"),
             )
         return svc
 
     def test_compact_dry_run_reports_excess(self, tmp_path: Path):
         svc = self._build_heavy_service(tmp_path)
         result = svc.compact(dry_run=True)
-        assert result['counts']['pruned_revisions'] > 0
+        assert result["counts"]["pruned_revisions"] > 0
 
     def test_compact_execute_archives_and_trims(self, tmp_path: Path):
         svc = self._build_heavy_service(tmp_path)
         result = svc.compact(dry_run=False)
-        assert result['dry_run'] is False
-        assert result['pruned_revisions'] > 0
-        archive_path = Path(result['archive_path'])
+        assert result["dry_run"] is False
+        assert result["pruned_revisions"] > 0
+        archive_path = Path(result["archive_path"])
         assert archive_path.exists()
         manifest = svc.get_manifest()
         assert len(manifest.revisions) <= 5
@@ -344,7 +344,7 @@ class TestCompaction:
     def test_compact_noop_when_under_limit(self, tmp_path: Path):
         svc = make_notebook_service(tmp_path)
         result = svc.compact(dry_run=False)
-        assert result['message'] == 'No compaction needed'
+        assert result["message"] == "No compaction needed"
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -356,16 +356,16 @@ class TestExportMarkdown:
     def test_empty_export(self, tmp_path: Path):
         svc = make_notebook_service(tmp_path)
         md = svc.export_markdown()
-        assert '# LO7 Notebook Export' in md
-        assert 'Notebook:' in md
+        assert "# LO7 Notebook Export" in md
+        assert "Notebook:" in md
 
     def test_export_with_blocks(self, tmp_path: Path):
         svc = make_notebook_service(tmp_path)
-        svc.create_block(BlockCreate(min_col=2, max_col=5, min_row=0, max_row=2, label='Sprint', tone='mint'))
+        svc.create_block(BlockCreate(min_col=2, max_col=5, min_row=0, max_row=2, label="Sprint", tone="mint"))
         md = svc.export_markdown()
-        assert 'Sprint' in md
-        assert 'mint' in md
-        assert '| ' in md
+        assert "Sprint" in md
+        assert "mint" in md
+        assert "| " in md
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -375,13 +375,13 @@ class TestExportMarkdown:
 
 class TestCraftPreflightEdge:
     def test_command_with_only_whitespace(self):
-        renderer = CommandCraftRenderer(command='   ')
+        renderer = CommandCraftRenderer(command="   ")
         pf = renderer.preflight()
         assert pf.ready is False
 
     def test_command_existing_path(self, tmp_path: Path):
-        script = tmp_path / 'fake-craft.sh'
-        script.write_text('#!/bin/sh\necho ok', encoding='utf-8')
+        script = tmp_path / "fake-craft.sh"
+        script.write_text("#!/bin/sh\necho ok", encoding="utf-8")
         script.chmod(0o755)
         renderer = CommandCraftRenderer(command=str(script))
         pf = renderer.preflight()
@@ -396,29 +396,31 @@ class TestCraftPreflightEdge:
 
 class TestAuditEnvVarToggle:
     def test_audit_disabled_via_env(self, tmp_path: Path, monkeypatch):
-        monkeypatch.setenv('LO7_DISABLE_AUDIT_EMIT', 'true')
+        monkeypatch.setenv("LO7_DISABLE_AUDIT_EMIT", "true")
         from notebook_engine.craft import CommandCraftRenderer
         from notebook_engine.service import NotebookService
+
         svc = NotebookService(
-            manifest_path=tmp_path / 'nb.json',
+            manifest_path=tmp_path / "nb.json",
             craft_renderer=CommandCraftRenderer(command=None),
-            schema_path=tmp_path / 'schemas' / 'trust-event-v1.schema.json',
-            bridge_schema_path=tmp_path / 'schemas' / 'gruff-proportion-v1.schema.json',
-            manifest_schema_path=tmp_path / 'schemas' / 'notebook-manifest-v1.schema.json',
+            schema_path=tmp_path / "schemas" / "trust-event-v1.schema.json",
+            bridge_schema_path=tmp_path / "schemas" / "gruff-proportion-v1.schema.json",
+            manifest_schema_path=tmp_path / "schemas" / "notebook-manifest-v1.schema.json",
             craft_required=False,
         )
         assert svc._audit_enabled is False
 
     def test_audit_enabled_when_env_not_set(self, tmp_path: Path, monkeypatch):
-        monkeypatch.delenv('LO7_DISABLE_AUDIT_EMIT', raising=False)
+        monkeypatch.delenv("LO7_DISABLE_AUDIT_EMIT", raising=False)
         from notebook_engine.craft import CommandCraftRenderer
         from notebook_engine.service import NotebookService
+
         svc = NotebookService(
-            manifest_path=tmp_path / 'nb.json',
+            manifest_path=tmp_path / "nb.json",
             craft_renderer=CommandCraftRenderer(command=None),
-            schema_path=tmp_path / 'schemas' / 'trust-event-v1.schema.json',
-            bridge_schema_path=tmp_path / 'schemas' / 'gruff-proportion-v1.schema.json',
-            manifest_schema_path=tmp_path / 'schemas' / 'notebook-manifest-v1.schema.json',
+            schema_path=tmp_path / "schemas" / "trust-event-v1.schema.json",
+            bridge_schema_path=tmp_path / "schemas" / "gruff-proportion-v1.schema.json",
+            manifest_schema_path=tmp_path / "schemas" / "notebook-manifest-v1.schema.json",
             craft_required=False,
         )
         assert svc._audit_enabled is True
@@ -433,16 +435,16 @@ class TestImportCsvEdgeCases:
     def test_empty_rows_after_header(self, tmp_path: Path):
         svc = make_notebook_service(tmp_path)
         # Valid header but no data rows
-        csv_text = 'min_col,max_col,min_row,max_row,label,tone\n'
+        csv_text = "min_col,max_col,min_row,max_row,label,tone\n"
         result = svc.import_csv(csv_text, dry_run=True, partial=False)
-        assert result['valid_count'] == 0
-        assert result['imported_count'] == 0
-        assert result.get('aborted') is None
+        assert result["valid_count"] == 0
+        assert result["imported_count"] == 0
+        assert result.get("aborted") is None
 
     def test_none_fieldnames_is_handled(self, tmp_path: Path):
         svc = make_notebook_service(tmp_path)
         # csv with no header produces None fieldnames
-        csv_text = '\n2,4,1,2,X,amber\n'
+        csv_text = "\n2,4,1,2,X,amber\n"
         result = svc.import_csv(csv_text, dry_run=True, partial=False)
-        assert result['aborted'] is True
-        assert result['valid_count'] == 0
+        assert result["aborted"] is True
+        assert result["valid_count"] == 0

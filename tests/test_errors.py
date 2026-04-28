@@ -24,6 +24,7 @@ from notebook_engine.errors import (
 # Minimal app fixture — wired with register_handlers
 # ---------------------------------------------------------------------------
 
+
 def _make_app() -> FastAPI:
     app = FastAPI()
     register_handlers(app)
@@ -78,6 +79,7 @@ def crash_client():
 # Error models
 # ---------------------------------------------------------------------------
 
+
 class TestErrorModels:
     def test_error_detail_defaults(self):
         d = ErrorDetail(code="not_found", message="Not found")
@@ -106,6 +108,7 @@ class TestErrorModels:
 # ---------------------------------------------------------------------------
 # APIError hierarchy
 # ---------------------------------------------------------------------------
+
 
 class TestAPIErrorSubclasses:
     def test_not_found(self):
@@ -184,6 +187,7 @@ class TestAPIErrorSubclasses:
 # APIError handler — HTTP responses
 # ---------------------------------------------------------------------------
 
+
 class TestAPIErrorHandler:
     def test_404_envelope_shape(self, client):
         res = client.get("/not-found")
@@ -248,6 +252,7 @@ class TestAPIErrorHandler:
 # RequestValidationError handler → 422
 # ---------------------------------------------------------------------------
 
+
 class TestValidationErrorHandler:
     def test_invalid_path_param_returns_422(self, client):
         res = client.get("/validation/not-an-int")
@@ -269,6 +274,7 @@ class TestValidationErrorHandler:
 # ---------------------------------------------------------------------------
 # Catch-all unhandled exception handler → 500
 # ---------------------------------------------------------------------------
+
 
 class TestUnhandledExceptionHandler:
     def test_unhandled_returns_500(self, crash_client):

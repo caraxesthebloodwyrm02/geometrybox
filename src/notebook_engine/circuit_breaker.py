@@ -13,7 +13,7 @@ import time
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 
 import redis.asyncio as aioredis
@@ -24,7 +24,7 @@ from notebook_engine.errors import UpstreamError
 logger = structlog.get_logger(__name__)
 
 
-class State(str, Enum):
+class State(StrEnum):
     CLOSED = "closed"
     OPEN = "open"
     HALF_OPEN = "half_open"
@@ -72,6 +72,7 @@ class CircuitBreaker:
         async def wrapper(*args: Any, **kwargs: Any) -> Any:
             async with self.protect():
                 return await func(*args, **kwargs)
+
         return wrapper
 
     async def _before_call(self) -> None:
@@ -86,8 +87,7 @@ class CircuitBreaker:
             remaining = self._cfg.recovery_timeout - elapsed
             if remaining > 0:
                 raise UpstreamError(
-                    f"Circuit '{self.name}' is open — upstream unavailable. "
-                    f"Try again in {int(remaining) + 1}s.",
+                    f"Circuit '{self.name}' is open — upstream unavailable. Try again in {int(remaining) + 1}s.",
                     retry_after=int(remaining) + 1,
                 )
             await self._transition(State.HALF_OPEN)
@@ -123,7 +123,13 @@ class CircuitBreaker:
 
         failures = await self._redis.hincrby(_key(self.name), "failures", 1)
         await self._redis.expire(_key(self.name), self._cfg.ttl)
-        logger.warning("circuit failure counted", circuit=self.name, failures=failures, threshold=self._cfg.failure_threshold, error=str(exc))
+        logger.warning(
+            "circuit failure counted",
+            circuit=self.name,
+            failures=failures,
+            threshold=self._cfg.failure_threshold,
+            error=str(exc),
+        )
 
         if failures >= self._cfg.failure_threshold:
             await self._transition(State.OPEN)
@@ -144,13 +150,16 @@ class CircuitBreaker:
     async def _transition(self, state: State) -> None:
         key = _key(self.name)
         pipe = self._redis.pipeline()
-        pipe.hset(key, mapping={
-            "state": state.value,
-            "opened_at": time.time() if state == State.OPEN else 0,
-            "failures": 0,
-            "probes": 0,
-            "successes": 0,
-        })
+        pipe.hset(
+            key,
+            mapping={
+                "state": state.value,
+                "opened_at": time.time() if state == State.OPEN else 0,
+                "failures": 0,
+                "probes": 0,
+                "successes": 0,
+            },
+        )
         pipe.expire(key, self._cfg.ttl)
         await pipe.execute()
 

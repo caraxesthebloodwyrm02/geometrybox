@@ -22,12 +22,17 @@ class TestParseArgs:
 
     def test_all_flags(self) -> None:
         """Test parse_args with all custom values."""
-        args = parse_args([
-            "--host", "0.0.0.0",
-            "--port", "9000",
-            "--manifest-path", "/custom/manifest.yaml",
-            "--allow-missing-craft",
-        ])
+        args = parse_args(
+            [
+                "--host",
+                "0.0.0.0",
+                "--port",
+                "9000",
+                "--manifest-path",
+                "/custom/manifest.yaml",
+                "--allow-missing-craft",
+            ]
+        )
         assert args.host == "0.0.0.0"
         assert args.port == 9000
         assert args.manifest_path == Path("/custom/manifest.yaml")
@@ -36,6 +41,7 @@ class TestParseArgs:
     def test_default_manifest_path_fallback(self) -> None:
         """Test that default manifest path is used when not specified."""
         from notebook_engine.cli import default_manifest_path
+
         args = parse_args([])
         assert args.manifest_path == default_manifest_path()
 
@@ -51,9 +57,11 @@ class TestMain:
     @pytest.fixture
     def mock_dependencies(self) -> mock.MagicMock:
         """Create mocked dependencies for main()."""
-        with mock.patch("notebook_engine.main.build_service") as mock_build_service, \
-             mock.patch("notebook_engine.main.build_app") as mock_build_app, \
-             mock.patch("notebook_engine.main.uvicorn.run") as mock_uvicorn:
+        with (
+            mock.patch("notebook_engine.main.build_service") as mock_build_service,
+            mock.patch("notebook_engine.main.build_app") as mock_build_app,
+            mock.patch("notebook_engine.main.uvicorn.run") as mock_uvicorn,
+        ):
             mock_service = mock.MagicMock()
             mock_build_service.return_value = mock_service
             mock_app = mock.MagicMock()
@@ -69,7 +77,7 @@ class TestMain:
         """Test main() parametrized over --allow-missing-craft flag."""
         mock_build_service, mock_build_app, mock_uvicorn = mock_dependencies
 
-        args = ["--allow-missing-craft"] if allow_missing_craft else []
+        _args = ["--allow-missing-craft"] if allow_missing_craft else []
         with mock.patch("notebook_engine.main.parse_args") as mock_parse_args:
             mock_parse_args.return_value = mock.MagicMock(
                 host="127.0.0.1",
@@ -95,9 +103,11 @@ class TestMain:
 
     def test_main_default_behavior(self) -> None:
         """Test main() with default arguments (craft_required=True)."""
-        with mock.patch("notebook_engine.main.build_service") as mock_build_service, \
-             mock.patch("notebook_engine.main.build_app") as mock_build_app, \
-             mock.patch("notebook_engine.main.uvicorn.run") as mock_uvicorn:
+        with (
+            mock.patch("notebook_engine.main.build_service") as mock_build_service,
+            mock.patch("notebook_engine.main.build_app") as mock_build_app,
+            mock.patch("notebook_engine.main.uvicorn.run") as mock_uvicorn,
+        ):
             mock_service = mock.MagicMock()
             mock_build_service.return_value = mock_service
             mock_app = mock.MagicMock()

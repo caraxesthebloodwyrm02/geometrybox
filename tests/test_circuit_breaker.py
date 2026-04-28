@@ -13,6 +13,7 @@ from notebook_engine.errors import UpstreamError
 # Fixtures
 # ---------------------------------------------------------------------------
 
+
 @pytest.fixture
 async def redis():
     client = fakeredis.aioredis.FakeRedis()
@@ -43,6 +44,7 @@ async def registry(redis):
 # ---------------------------------------------------------------------------
 # State transitions — CLOSED → OPEN → HALF_OPEN → CLOSED
 # ---------------------------------------------------------------------------
+
 
 class TestStateTransitions:
     @pytest.mark.anyio
@@ -113,6 +115,7 @@ class TestStateTransitions:
 # Success resets
 # ---------------------------------------------------------------------------
 
+
 class TestSuccessReset:
     @pytest.mark.anyio
     async def test_success_resets_failure_count(self, breaker):
@@ -132,6 +135,7 @@ class TestSuccessReset:
 # ---------------------------------------------------------------------------
 # UpstreamError integration — verify envelope contract fields
 # ---------------------------------------------------------------------------
+
 
 class TestErrorIntegration:
     @pytest.mark.anyio
@@ -176,6 +180,7 @@ class TestErrorIntegration:
 # Registry — named breaker management
 # ---------------------------------------------------------------------------
 
+
 class TestRegistry:
     @pytest.mark.anyio
     async def test_returns_same_instance(self, registry):
@@ -212,6 +217,7 @@ class TestRegistry:
 # Decorator interface
 # ---------------------------------------------------------------------------
 
+
 class TestDecorator:
     @pytest.mark.anyio
     async def test_decorator_passes_through_on_success(self, breaker):
@@ -239,6 +245,7 @@ class TestDecorator:
 # ---------------------------------------------------------------------------
 # Edge cases
 # ---------------------------------------------------------------------------
+
 
 class TestEdgeCases:
     @pytest.mark.anyio

@@ -63,13 +63,13 @@ class NotebookService:
         self.manifest_schema_path = manifest_schema_path
         self.craft_required = craft_required
         self._max_inline_history = max(2, max_inline_history)
-        self._history_archive_path = manifest_path.with_name(manifest_path.name + '.history.jsonl')
+        self._history_archive_path = manifest_path.with_name(manifest_path.name + ".history.jsonl")
         if audit_enabled is None:
-            disabled = os.environ.get('LO7_DISABLE_AUDIT_EMIT', '').strip().lower()
-            audit_enabled = disabled not in {'1', 'true', 'yes', 'on'}
+            disabled = os.environ.get("LO7_DISABLE_AUDIT_EMIT", "").strip().lower()
+            audit_enabled = disabled not in {"1", "true", "yes", "on"}
         self._audit_enabled = audit_enabled
         self._audit_path = audit_path or Path(
-            os.environ.get('LO7_AUDIT_PATH', str(Path.home() / '.echoes' / 'audit.ndjson'))
+            os.environ.get("LO7_AUDIT_PATH", str(Path.home() / ".echoes" / "audit.ndjson"))
         )
         self._manifest = self._load_manifest()
 
@@ -77,28 +77,28 @@ class NotebookService:
         self,
         *,
         tool: str,
-        status: str = 'success',
+        status: str = "success",
         metadata: dict[str, Any] | None = None,
-        source: str = 'notebook-engine',
+        source: str = "notebook-engine",
     ) -> None:
         if not self._audit_enabled:
             return
         event = {
-            'timestamp': utc_now(),
-            'source': source,
-            'tool': tool,
-            'status': status,
-            'metadata': {
-                'entity_id': 'notebook-engine',
-                'server_id': 'notebook-engine',
-                'actor': 'notebook-engine',
+            "timestamp": utc_now(),
+            "source": source,
+            "tool": tool,
+            "status": status,
+            "metadata": {
+                "entity_id": "notebook-engine",
+                "server_id": "notebook-engine",
+                "actor": "notebook-engine",
                 **(metadata or {}),
             },
         }
         try:
             self._audit_path.parent.mkdir(parents=True, exist_ok=True)
-            with self._audit_path.open('a', encoding='utf-8') as handle:
-                handle.write(json.dumps(event, separators=(',', ':')) + '\n')
+            with self._audit_path.open("a", encoding="utf-8") as handle:
+                handle.write(json.dumps(event, separators=(",", ":")) + "\n")
         except OSError:
             # Audit emission should never break notebook mutations in constrained envs.
             return
@@ -108,13 +108,13 @@ class NotebookService:
             manifest = create_default_manifest(grid=self.grid_config)
             self._save_manifest(manifest)
             return manifest
-        return NotebookManifest.model_validate_json(self.manifest_path.read_text(encoding='utf-8'))
+        return NotebookManifest.model_validate_json(self.manifest_path.read_text(encoding="utf-8"))
 
     def _save_manifest(self, manifest: NotebookManifest) -> None:
         self.manifest_path.parent.mkdir(parents=True, exist_ok=True)
         manifest.updated_at = utc_now()
-        with tempfile.NamedTemporaryFile('w', delete=False, encoding='utf-8', dir=self.manifest_path.parent) as tmp:
-            tmp.write(json.dumps(manifest.model_dump(mode='json'), indent=2))
+        with tempfile.NamedTemporaryFile("w", delete=False, encoding="utf-8", dir=self.manifest_path.parent) as tmp:
+            tmp.write(json.dumps(manifest.model_dump(mode="json"), indent=2))
             tmp_path = Path(tmp.name)
         tmp_path.replace(self.manifest_path)
         self._manifest = manifest
@@ -122,7 +122,7 @@ class NotebookService:
     def startup_preflight(self) -> HealthStatus:
         for path in (self.schema_path, self.bridge_schema_path, self.manifest_schema_path):
             if not path.exists():
-                raise RuntimeError(f'Missing required schema file: {path}')
+                raise RuntimeError(f"Missing required schema file: {path}")
 
         craft = self.craft_renderer.preflight()
         if self.craft_required and not craft.ready:
@@ -165,7 +165,7 @@ class NotebookService:
 
     def _check_expected_revision(self, expected_revision_id: str | None) -> None:
         if expected_revision_id and expected_revision_id != self._manifest.current_revision_id:
-            raise ValueError('Revision conflict: expected revision does not match current head')
+            raise ValueError("Revision conflict: expected revision does not match current head")
 
     def replace_manifest(
         self,
@@ -175,8 +175,8 @@ class NotebookService:
         actor: str,
     ) -> NotebookManifest:
         self._check_expected_revision(expected_revision_id)
-        manifest.schema_version = 'notebook-manifest-v1'
-        self._record_revision(manifest, actor=actor, kind='manifest.replace', summary='Replaced manifest', data={})
+        manifest.schema_version = "notebook-manifest-v1"
+        self._record_revision(manifest, actor=actor, kind="manifest.replace", summary="Replaced manifest", data={})
         self._save_manifest(manifest)
         return manifest.model_copy(deep=True)
 
@@ -184,7 +184,7 @@ class NotebookService:
         self,
         payload: BlockCreate,
         *,
-        actor: str = 'api',
+        actor: str = "api",
         expected_revision_id: str | None = None,
     ) -> tuple[NotebookManifest, Block]:
         self._check_expected_revision(expected_revision_id)
@@ -197,14 +197,14 @@ class NotebookService:
         self._record_revision(
             manifest,
             actor=actor,
-            kind='block.created',
-            summary=f'Created block {block.id}',
-            data={'block': block.model_dump(mode='json')},
+            kind="block.created",
+            summary=f"Created block {block.id}",
+            data={"block": block.model_dump(mode="json")},
         )
         self._save_manifest(manifest)
         self.emit_audit_event(
-            tool='block.create',
-            metadata={'kind': 'block.created', 'revisionId': manifest.current_revision_id, 'blockId': block.id},
+            tool="block.create",
+            metadata={"kind": "block.created", "revisionId": manifest.current_revision_id, "blockId": block.id},
         )
         return manifest, block
 
@@ -212,7 +212,7 @@ class NotebookService:
         self,
         block_id: str,
         *,
-        actor: str = 'api',
+        actor: str = "api",
         expected_revision_id: str | None = None,
     ) -> tuple[NotebookManifest, bool]:
         self._check_expected_revision(expected_revision_id)
@@ -224,45 +224,45 @@ class NotebookService:
         self._record_revision(
             manifest,
             actor=actor,
-            kind='block.deleted',
-            summary=f'Deleted block {block_id}',
-            data={'block_id': block_id},
+            kind="block.deleted",
+            summary=f"Deleted block {block_id}",
+            data={"block_id": block_id},
         )
         self._save_manifest(manifest)
         self.emit_audit_event(
-            tool='block.delete',
-            metadata={'kind': 'block.deleted', 'revisionId': manifest.current_revision_id, 'blockId': block_id},
+            tool="block.delete",
+            metadata={"kind": "block.deleted", "revisionId": manifest.current_revision_id, "blockId": block_id},
         )
         return manifest, True
 
-    def clear_blocks(self, *, actor: str = 'api', expected_revision_id: str | None = None) -> NotebookManifest:
+    def clear_blocks(self, *, actor: str = "api", expected_revision_id: str | None = None) -> NotebookManifest:
         self._check_expected_revision(expected_revision_id)
         manifest = self.get_manifest()
         manifest.blocks = []
-        self._record_revision(manifest, actor=actor, kind='blocks.cleared', summary='Cleared all blocks', data={})
+        self._record_revision(manifest, actor=actor, kind="blocks.cleared", summary="Cleared all blocks", data={})
         self._save_manifest(manifest)
         self.emit_audit_event(
-            tool='block.clear',
-            metadata={'kind': 'blocks.cleared', 'revisionId': manifest.current_revision_id},
+            tool="block.clear",
+            metadata={"kind": "blocks.cleared", "revisionId": manifest.current_revision_id},
         )
         return manifest
 
     def export_markdown(self) -> str:
         manifest = self.get_manifest()
         lines = [
-            '# LO7 Notebook Export',
-            '',
-            f'- Notebook: `{manifest.notebook_id}`',
-            f'- Revision: `{manifest.current_revision_id}`',
-            '',
-            '| Block | Col Range | Row Range | Label | Tone |',
-            '|-------|-----------|-----------|-------|------|',
+            "# LO7 Notebook Export",
+            "",
+            f"- Notebook: `{manifest.notebook_id}`",
+            f"- Revision: `{manifest.current_revision_id}`",
+            "",
+            "| Block | Col Range | Row Range | Label | Tone |",
+            "|-------|-----------|-----------|-------|------|",
         ]
         for block in manifest.blocks:
             lines.append(
-                f'| {block.id[:8]} | {block.min_col}-{block.max_col} | {block.min_row}-{block.max_row} | {block.label or "-"} | {block.tone} |'
+                f"| {block.id[:8]} | {block.min_col}-{block.max_col} | {block.min_row}-{block.max_row} | {block.label or '-'} | {block.tone} |"
             )
-        return '\n'.join(lines)
+        return "\n".join(lines)
 
     def _validate_csv_row(
         self,
@@ -275,36 +275,40 @@ class NotebookService:
         errors: list[dict[str, Any]] = []
 
         # 1. Validate required columns are present
-        required = ('min_col', 'max_col', 'min_row', 'max_row')
+        required = ("min_col", "max_col", "min_row", "max_row")
         for field in required:
             raw = row.get(field)
-            if raw is None or str(raw).strip() == '':
-                errors.append({
-                    'row': row_index,
-                    'field': field,
-                    'message': f'Missing or empty {field}',
-                })
+            if raw is None or str(raw).strip() == "":
+                errors.append(
+                    {
+                        "row": row_index,
+                        "field": field,
+                        "message": f"Missing or empty {field}",
+                    }
+                )
         if errors:
             return None, errors
 
         # 2. Parse integers per column (collect all parse errors before returning)
         int_fields = {
-            'min_col': 'min_col',
-            'max_col': 'max_col',
-            'min_row': 'min_row',
-            'max_row': 'max_row',
+            "min_col": "min_col",
+            "max_col": "max_col",
+            "min_row": "min_row",
+            "max_row": "max_row",
         }
         parsed: dict[str, int] = {}
         for field_key, label in int_fields.items():
-            raw = row.get(field_key, '')
+            raw = row.get(field_key, "")
             try:
                 parsed[field_key] = int(str(raw).strip())
             except (ValueError, TypeError):
-                errors.append({
-                    'row': row_index,
-                    'field': field_key,
-                    'message': f'{label} must be an integer',
-                })
+                errors.append(
+                    {
+                        "row": row_index,
+                        "field": field_key,
+                        "message": f"{label} must be an integer",
+                    }
+                )
 
         if errors:
             return None, errors
@@ -312,64 +316,78 @@ class NotebookService:
         # 3. Validate bounds relationships and grid constraints
         try:
             bounds = BlockBounds(
-                min_col=parsed['min_col'],
-                max_col=parsed['max_col'],
-                min_row=parsed['min_row'],
-                max_row=parsed['max_row'],
+                min_col=parsed["min_col"],
+                max_col=parsed["max_col"],
+                min_row=parsed["min_row"],
+                max_row=parsed["max_row"],
             )
         except (TypeError, ValueError) as exc:
-            return None, [{
-                'row': row_index,
-                'field': 'bounds',
-                'message': f'Invalid bounds: {exc}',
-            }]
+            return None, [
+                {
+                    "row": row_index,
+                    "field": "bounds",
+                    "message": f"Invalid bounds: {exc}",
+                }
+            ]
 
         if bounds.min_col < margin_cols:
-            errors.append({
-                'row': row_index,
-                'field': 'min_col',
-                'message': f'min_col must be >= margin_cols ({margin_cols})',
-            })
+            errors.append(
+                {
+                    "row": row_index,
+                    "field": "min_col",
+                    "message": f"min_col must be >= margin_cols ({margin_cols})",
+                }
+            )
         if bounds.min_col > bounds.max_col:
-            errors.append({
-                'row': row_index,
-                'field': 'max_col',
-                'message': 'min_col must be <= max_col',
-            })
+            errors.append(
+                {
+                    "row": row_index,
+                    "field": "max_col",
+                    "message": "min_col must be <= max_col",
+                }
+            )
         if bounds.min_row > bounds.max_row:
-            errors.append({
-                'row': row_index,
-                'field': 'max_row',
-                'message': 'min_row must be <= max_row',
-            })
+            errors.append(
+                {
+                    "row": row_index,
+                    "field": "max_row",
+                    "message": "min_row must be <= max_row",
+                }
+            )
 
         max_grid_col = (grid.config.cols - 1) if grid.config.cols is not None else None
         max_grid_row = (grid.config.rows - 1) if grid.config.rows is not None else None
         if max_grid_col is not None and bounds.max_col > max_grid_col:
-            errors.append({
-                'row': row_index,
-                'field': 'max_col',
-                'message': f'max_col exceeds grid width ({max_grid_col})',
-            })
+            errors.append(
+                {
+                    "row": row_index,
+                    "field": "max_col",
+                    "message": f"max_col exceeds grid width ({max_grid_col})",
+                }
+            )
         if max_grid_row is not None and bounds.max_row > max_grid_row:
-            errors.append({
-                'row': row_index,
-                'field': 'max_row',
-                'message': f'max_row exceeds grid height ({max_grid_row})',
-            })
+            errors.append(
+                {
+                    "row": row_index,
+                    "field": "max_row",
+                    "message": f"max_row exceeds grid height ({max_grid_row})",
+                }
+            )
 
         if errors:
             return None, errors
 
         # 4. Validate tone against allowed set (default to amber if missing/empty)
-        label = str(row.get('label') or '').strip()
-        tone_raw = str(row.get('tone') or 'amber').strip().lower() or 'amber'
+        label = str(row.get("label") or "").strip()
+        tone_raw = str(row.get("tone") or "amber").strip().lower() or "amber"
         if tone_raw not in ALLOWED_TONES:
-            return None, [{
-                'row': row_index,
-                'field': 'tone',
-                'message': f'tone must be one of: {", ".join(sorted(ALLOWED_TONES))}',
-            }]
+            return None, [
+                {
+                    "row": row_index,
+                    "field": "tone",
+                    "message": f"tone must be one of: {', '.join(sorted(ALLOWED_TONES))}",
+                }
+            ]
 
         # 5. Clamp to grid and construct block
         clamped = grid.clamp_bounds(bounds)
@@ -383,14 +401,14 @@ class NotebookService:
         """Validate that required columns are present in the CSV header."""
         errors: list[dict[str, Any]] = []
         if not fieldnames:
-            errors.append({'row': 1, 'field': 'header', 'message': 'Missing or empty header row'})
+            errors.append({"row": 1, "field": "header", "message": "Missing or empty header row"})
             return errors
-        required = frozenset({'min_col', 'max_col', 'min_row', 'max_row'})
+        required = frozenset({"min_col", "max_col", "min_row", "max_row"})
         present = frozenset(c.strip().lower() for c in fieldnames)
         missing = required - present
         if missing:
             for field in sorted(missing):
-                errors.append({'row': 1, 'field': field, 'message': f'Missing required column: {field}'})
+                errors.append({"row": 1, "field": field, "message": f"Missing required column: {field}"})
         return errors
 
     def import_csv(
@@ -399,7 +417,7 @@ class NotebookService:
         *,
         dry_run: bool,
         partial: bool = False,
-        actor: str = 'api',
+        actor: str = "api",
         expected_revision_id: str | None = None,
     ) -> dict[str, Any]:
         self._check_expected_revision(expected_revision_id)
@@ -409,27 +427,27 @@ class NotebookService:
         header_errors = self._validate_csv_header(reader.fieldnames)
         if header_errors:
             return {
-                'dry_run': dry_run,
-                'valid_count': 0,
-                'invalid_count': 0,
-                'imported_count': 0,
-                'skipped_count': 0,
-                'errors': header_errors,
-                'blocks': [],
-                'aborted': True,
-                'header_errors': header_errors,
+                "dry_run": dry_run,
+                "valid_count": 0,
+                "invalid_count": 0,
+                "imported_count": 0,
+                "skipped_count": 0,
+                "errors": header_errors,
+                "blocks": [],
+                "aborted": True,
+                "header_errors": header_errors,
             }
 
         rows = list(reader)
         if not rows:
             return {
-                'dry_run': dry_run,
-                'valid_count': 0,
-                'invalid_count': 0,
-                'imported_count': 0,
-                'skipped_count': 0,
-                'errors': [],
-                'blocks': [],
+                "dry_run": dry_run,
+                "valid_count": 0,
+                "invalid_count": 0,
+                "imported_count": 0,
+                "skipped_count": 0,
+                "errors": [],
+                "blocks": [],
             }
 
         manifest = self.get_manifest()
@@ -440,10 +458,7 @@ class NotebookService:
 
         # 2. Validate each row (collect ALL errors, don't short-circuit)
         for index, row in enumerate(rows, start=2):
-            normalized = {
-                str(key).strip(): ('' if value is None else str(value).strip())
-                for key, value in row.items()
-            }
+            normalized = {str(key).strip(): ("" if value is None else str(value).strip()) for key, value in row.items()}
             block, row_errors = self._validate_csv_row(
                 normalized,
                 row_index=index,
@@ -462,68 +477,68 @@ class NotebookService:
         # 3. Decide outcome based on mode
         if dry_run:
             return {
-                'dry_run': True,
-                'valid_count': valid_count,
-                'invalid_count': invalid_count,
-                'imported_count': 0,
-                'skipped_count': skipped,
-                'errors': errors,
-                'blocks': [block.model_dump(mode='json') for block in imported],
+                "dry_run": True,
+                "valid_count": valid_count,
+                "invalid_count": invalid_count,
+                "imported_count": 0,
+                "skipped_count": skipped,
+                "errors": errors,
+                "blocks": [block.model_dump(mode="json") for block in imported],
             }
 
         # reject_on_error: if errors exist and not partial, abort
         if errors and not partial:
             return {
-                'dry_run': False,
-                'valid_count': valid_count,
-                'invalid_count': invalid_count,
-                'imported_count': 0,
-                'skipped_count': skipped,
-                'errors': errors,
-                'blocks': [],
-                'aborted': True,
+                "dry_run": False,
+                "valid_count": valid_count,
+                "invalid_count": invalid_count,
+                "imported_count": 0,
+                "skipped_count": skipped,
+                "errors": errors,
+                "blocks": [],
+                "aborted": True,
             }
 
         if not imported:
             return {
-                'dry_run': False,
-                'valid_count': valid_count,
-                'invalid_count': invalid_count,
-                'imported_count': 0,
-                'skipped_count': skipped,
-                'errors': errors,
-                'blocks': [],
+                "dry_run": False,
+                "valid_count": valid_count,
+                "invalid_count": invalid_count,
+                "imported_count": 0,
+                "skipped_count": skipped,
+                "errors": errors,
+                "blocks": [],
             }
 
         manifest.blocks.extend(imported)
-        summary = f'Imported {len(imported)} blocks from CSV'
+        summary = f"Imported {len(imported)} blocks from CSV"
         if errors:
-            summary += f' ({skipped} rows skipped)'
+            summary += f" ({skipped} rows skipped)"
         self._record_revision(
             manifest,
             actor=actor,
-            kind='blocks.csv_imported',
+            kind="blocks.csv_imported",
             summary=summary,
-            data={'count': len(imported), 'skipped': skipped, 'partial': bool(errors)},
+            data={"count": len(imported), "skipped": skipped, "partial": bool(errors)},
         )
         self._save_manifest(manifest)
         self.emit_audit_event(
-            tool='csv.import',
+            tool="csv.import",
             metadata={
-                'kind': 'blocks.csv_imported',
-                'revisionId': manifest.current_revision_id,
-                'count': len(imported),
-                'skipped': skipped,
+                "kind": "blocks.csv_imported",
+                "revisionId": manifest.current_revision_id,
+                "count": len(imported),
+                "skipped": skipped,
             },
         )
         return {
-            'dry_run': False,
-            'valid_count': valid_count,
-            'invalid_count': invalid_count,
-            'imported_count': len(imported),
-            'skipped_count': skipped,
-            'errors': errors,
-            'blocks': [block.model_dump(mode='json') for block in imported],
+            "dry_run": False,
+            "valid_count": valid_count,
+            "invalid_count": invalid_count,
+            "imported_count": len(imported),
+            "skipped_count": skipped,
+            "errors": errors,
+            "blocks": [block.model_dump(mode="json") for block in imported],
         }
 
     def render_heatmap_html(self) -> str:
@@ -531,8 +546,8 @@ class NotebookService:
         grid = UniversalGrid(manifest.grid)
         occupied_cells = sum(grid.cell_count(block.to_bounds()) for block in manifest.blocks)
         density = round(occupied_cells / max(grid.board_capacity(), 1), 4)
-        blocks_markup = '\n'.join(
-            f'<li><strong>{block.label or block.id[:8]}</strong> <span>{block.tone}</span> ({block.min_col},{block.min_row})→({block.max_col},{block.max_row})</li>'
+        blocks_markup = "\n".join(
+            f"<li><strong>{block.label or block.id[:8]}</strong> <span>{block.tone}</span> ({block.min_col},{block.min_row})→({block.max_col},{block.max_row})</li>"
             for block in manifest.blocks
         )
         return f"""<!DOCTYPE html>
@@ -615,8 +630,7 @@ class NotebookService:
             dispersion_acc += abs(center_x - manifest.grid.margin_cols) + center_y
 
         tone_distribution = {
-            tone: round(count / max(len(manifest.blocks), 1), 4)
-            for tone, count in tone_counts.items()
+            tone: round(count / max(len(manifest.blocks), 1), 4) for tone, count in tone_counts.items()
         }
         cluster_spread = 0.0
         if len(centers) > 1:
@@ -630,7 +644,7 @@ class NotebookService:
 
         recent_events = self.list_events(limit=10)
         gesture_velocity = round(
-            min(1.0, sum(1 for event in recent_events if event.kind.startswith('block.')) / 10),
+            min(1.0, sum(1 for event in recent_events if event.kind.startswith("block.")) / 10),
             4,
         )
         revision_churn = round(min(1.0, len(self._manifest.revisions) / 25), 4)
@@ -649,10 +663,10 @@ class NotebookService:
             block_area_total=total_area,
         )
 
-    def render_compass(self, *, profile: str, actor: str = 'api') -> dict[str, Any]:
+    def render_compass(self, *, profile: str, actor: str = "api") -> dict[str, Any]:
         manifest = self.get_manifest()
         metrics = self.derive_metrics()
-        output_dir = self.manifest_path.parent / 'artifacts'
+        output_dir = self.manifest_path.parent / "artifacts"
         result = self.craft_renderer.render(manifest=manifest, metrics=metrics, profile=profile, output_dir=output_dir)
         artifact = result.to_artifact()
         manifest.integration.compass.renderer = result.renderer
@@ -664,51 +678,53 @@ class NotebookService:
         self._record_revision(
             manifest,
             actor=actor,
-            kind='compass.rendered',
-            summary=f'Rendered compass profile {profile}',
-            data={'profile': profile, 'artifact': artifact.model_dump(mode='json')},
+            kind="compass.rendered",
+            summary=f"Rendered compass profile {profile}",
+            data={"profile": profile, "artifact": artifact.model_dump(mode="json")},
         )
         self._save_manifest(manifest)
         self.emit_audit_event(
-            tool='compass.render',
-            metadata={'kind': 'compass.rendered', 'revisionId': manifest.current_revision_id, 'profile': profile},
+            tool="compass.render",
+            metadata={"kind": "compass.rendered", "revisionId": manifest.current_revision_id, "profile": profile},
         )
         return {
-            'profile': profile,
-            'renderer': result.renderer,
-            'artifact': artifact.model_dump(mode='json'),
-            'metrics': metrics.model_dump(mode='json'),
+            "profile": profile,
+            "renderer": result.renderer,
+            "artifact": artifact.model_dump(mode="json"),
+            "metrics": metrics.model_dump(mode="json"),
         }
 
     def compass_status(self) -> dict[str, Any]:
         manifest = self.get_manifest()
         compass = manifest.integration.compass
-        return compass.model_dump(mode='json')
+        return compass.model_dump(mode="json")
 
     def build_bridge_payload(self) -> GruffCompassPayload:
         manifest = self.get_manifest()
         metrics = manifest.integration.compass.last_metrics or self.derive_metrics()
-        render_artifact = manifest.integration.compass.last_artifacts[0] if manifest.integration.compass.last_artifacts else None
+        render_artifact = (
+            manifest.integration.compass.last_artifacts[0] if manifest.integration.compass.last_artifacts else None
+        )
         return build_gruff_payload(manifest=manifest, metrics=metrics, render_artifact=render_artifact)
 
-    def emit_bridge_payload(self, *, actor: str = 'api') -> dict[str, Any]:
+    def emit_bridge_payload(self, *, actor: str = "api") -> dict[str, Any]:
         manifest = self.get_manifest()
         payload = self.build_bridge_payload()
-        artifact = persist_payload(payload, output_dir=self.manifest_path.parent / 'bridge')
+        artifact = persist_payload(payload, output_dir=self.manifest_path.parent / "bridge")
         manifest.integration.bridge_payload_ref = artifact
         self._record_revision(
             manifest,
             actor=actor,
-            kind='bridge.payload_emitted',
-            summary='Emitted Gruff bridge payload',
-            data={'artifact': artifact.model_dump(mode='json')},
+            kind="bridge.payload_emitted",
+            summary="Emitted Gruff bridge payload",
+            data={"artifact": artifact.model_dump(mode="json")},
         )
         self._save_manifest(manifest)
         self.emit_audit_event(
-            tool='bridge.emit',
-            metadata={'kind': 'bridge.payload_emitted', 'revisionId': manifest.current_revision_id},
+            tool="bridge.emit",
+            metadata={"kind": "bridge.payload_emitted", "revisionId": manifest.current_revision_id},
         )
-        return {'payload': payload.model_dump(mode='json'), 'artifact': artifact.model_dump(mode='json')}
+        return {"payload": payload.model_dump(mode="json"), "artifact": artifact.model_dump(mode="json")}
 
     def latest_bridge_payload(self) -> dict[str, Any] | None:
         artifact = self._manifest.integration.bridge_payload_ref
@@ -716,24 +732,24 @@ class NotebookService:
             return None
         path = Path(artifact.path)
         if not path.exists():
-            return {'artifact': artifact.model_dump(mode='json'), 'missing': True}
-        return {'artifact': artifact.model_dump(mode='json'), 'payload': json.loads(path.read_text(encoding='utf-8'))}
+            return {"artifact": artifact.model_dump(mode="json"), "missing": True}
+        return {"artifact": artifact.model_dump(mode="json"), "payload": json.loads(path.read_text(encoding="utf-8"))}
 
     def _append_history_archive(self, revisions: list[NotebookRevision], events: list[NotebookEvent]) -> None:
         if not revisions:
             return
         self._history_archive_path.parent.mkdir(parents=True, exist_ok=True)
-        with self._history_archive_path.open('a', encoding='utf-8') as handle:
+        with self._history_archive_path.open("a", encoding="utf-8") as handle:
             for revision, event in zip(revisions, events, strict=True):
                 handle.write(
                     json.dumps(
                         {
-                            'archived_at': utc_now(),
-                            'revision': revision.model_dump(mode='json'),
-                            'event': event.model_dump(mode='json'),
+                            "archived_at": utc_now(),
+                            "revision": revision.model_dump(mode="json"),
+                            "event": event.model_dump(mode="json"),
                         }
                     )
-                    + '\n'
+                    + "\n"
                 )
 
     def _maybe_compact_history(self, manifest: NotebookManifest) -> None:
@@ -765,18 +781,18 @@ class NotebookService:
         snapshot_hash = sha256(
             json.dumps(
                 {
-                    'grid': manifest.grid.model_dump(mode='json'),
-                    'blocks': [block.model_dump(mode='json') for block in manifest.blocks],
-                    'integration': manifest.integration.model_dump(mode='json'),
-                    'kind': kind,
-                    'summary': summary,
-                    'parent': parent,
+                    "grid": manifest.grid.model_dump(mode="json"),
+                    "blocks": [block.model_dump(mode="json") for block in manifest.blocks],
+                    "integration": manifest.integration.model_dump(mode="json"),
+                    "kind": kind,
+                    "summary": summary,
+                    "parent": parent,
                 },
                 sort_keys=True,
-            ).encode('utf-8')
+            ).encode("utf-8")
         ).hexdigest()
-        event_id = f'evt-{sha256(json.dumps({"kind": kind, "data": data, "revision": revision_number}, sort_keys=True).encode("utf-8")).hexdigest()[:16]}'
-        revision_id = f'rev-{sha256(f"{revision_number}:{parent}:{snapshot_hash}".encode()).hexdigest()[:16]}'
+        event_id = f"evt-{sha256(json.dumps({'kind': kind, 'data': data, 'revision': revision_number}, sort_keys=True).encode('utf-8')).hexdigest()[:16]}"
+        revision_id = f"rev-{sha256(f'{revision_number}:{parent}:{snapshot_hash}'.encode()).hexdigest()[:16]}"
         event = NotebookEvent(
             event_id=event_id,
             revision_id=revision_id,
@@ -816,19 +832,19 @@ class NotebookService:
         excess_revs = len(candidate_revisions)
         excess_evts = len(orphaned_events)
         return {
-            'manifest_path': str(self.manifest_path),
-            'pruned_revisions': [r.model_dump(mode='json') for r in candidate_revisions],
-            'pruned_events': [e.model_dump(mode='json') for e in orphaned_events],
-            'counts': {
-                'pruned_revisions': len(candidate_revisions),
-                'pruned_events': len(orphaned_events),
-                'excess_revisions': excess_revs,
-                'excess_events': excess_evts,
+            "manifest_path": str(self.manifest_path),
+            "pruned_revisions": [r.model_dump(mode="json") for r in candidate_revisions],
+            "pruned_events": [e.model_dump(mode="json") for e in orphaned_events],
+            "counts": {
+                "pruned_revisions": len(candidate_revisions),
+                "pruned_events": len(orphaned_events),
+                "excess_revisions": excess_revs,
+                "excess_events": excess_evts,
             },
-            'current_revision_id': manifest.current_revision_id,
-            'head_revision_number': manifest.revisions[-1].number if manifest.revisions else 0,
-            'next_revision_number': manifest.next_revision_number,
-            'next_event_sequence': manifest.next_event_sequence,
+            "current_revision_id": manifest.current_revision_id,
+            "head_revision_number": manifest.revisions[-1].number if manifest.revisions else 0,
+            "next_revision_number": manifest.next_revision_number,
+            "next_event_sequence": manifest.next_event_sequence,
         }
 
     def compact(self, *, dry_run: bool = False) -> dict[str, Any]:
@@ -852,12 +868,12 @@ class NotebookService:
 
         if not prune_revisions:
             return {
-                'dry_run': False,
-                'pruned_revisions': 0,
-                'pruned_events': 0,
-                'archive_path': manifest.archive_path,
-                'current_revision_id': manifest.current_revision_id,
-                'message': 'No compaction needed',
+                "dry_run": False,
+                "pruned_revisions": 0,
+                "pruned_events": 0,
+                "archive_path": manifest.archive_path,
+                "current_revision_id": manifest.current_revision_id,
+                "message": "No compaction needed",
             }
 
         # Identify orphaned events: those whose revision is being pruned
@@ -868,23 +884,23 @@ class NotebookService:
 
         # Build archive payload
         archive_payload = {
-            'archived_at': utc_now(),
-            'notebook_id': manifest.notebook_id,
-            'pruned_revisions': [r.model_dump(mode='json') for r in prune_revisions],
-            'pruned_events': [e.model_dump(mode='json') for e in orphaned_events],
+            "archived_at": utc_now(),
+            "notebook_id": manifest.notebook_id,
+            "pruned_revisions": [r.model_dump(mode="json") for r in prune_revisions],
+            "pruned_events": [e.model_dump(mode="json") for e in orphaned_events],
         }
 
         # Determine archive path
         if manifest.archive_path:
             archive_path = Path(manifest.archive_path)
         else:
-            archive_path = self.manifest_path.with_suffix('.archive.json')
+            archive_path = self.manifest_path.with_suffix(".archive.json")
 
         # Step 1: Write archive (temp file first for atomicity)
         try:
-            tmp_archive_path = archive_path.with_suffix('.tmp')
+            tmp_archive_path = archive_path.with_suffix(".tmp")
             tmp_archive_path.parent.mkdir(parents=True, exist_ok=True)
-            with open(tmp_archive_path, 'w', encoding='utf-8') as fh:
+            with open(tmp_archive_path, "w", encoding="utf-8") as fh:
                 fh.write(json.dumps(archive_payload, indent=2))
                 fh.flush()
                 os.fsync(fh.fileno())
@@ -896,7 +912,7 @@ class NotebookService:
             finally:
                 os.close(dir_fd)
         except OSError as exc:
-            raise RuntimeError(f'Failed to write archive: {exc}') from exc
+            raise RuntimeError(f"Failed to write archive: {exc}") from exc
 
         # Step 2: Create new manifest with pruned arrays
         compacted = manifest.model_copy(deep=True)
@@ -907,11 +923,11 @@ class NotebookService:
         # Counters unchanged (monotonic — next write uses incremented value)
 
         # Step 3: Atomically replace manifest (existing _save_manifest pattern)
-        tmp_manifest_path = self.manifest_path.with_suffix('.tmp')
+        tmp_manifest_path = self.manifest_path.with_suffix(".tmp")
         try:
             tmp_manifest_path.parent.mkdir(parents=True, exist_ok=True)
-            with open(tmp_manifest_path, 'w', encoding='utf-8') as mh:
-                mh.write(json.dumps(compacted.model_dump(mode='json'), indent=2))
+            with open(tmp_manifest_path, "w", encoding="utf-8") as mh:
+                mh.write(json.dumps(compacted.model_dump(mode="json"), indent=2))
                 mh.flush()
                 os.fsync(mh.fileno())
             os.rename(tmp_manifest_path, self.manifest_path)
@@ -925,15 +941,15 @@ class NotebookService:
             # Clean up partial manifest write
             if tmp_manifest_path.exists():
                 tmp_manifest_path.unlink()
-            raise RuntimeError(f'Failed to write manifest: {exc}') from exc
+            raise RuntimeError(f"Failed to write manifest: {exc}") from exc
 
         return {
-            'dry_run': False,
-            'pruned_revisions': len(prune_revisions),
-            'pruned_events': len(orphaned_events),
-            'archive_path': str(archive_path),
-            'current_revision_id': compacted.current_revision_id,
-            'head_revision_number': compacted.revisions[-1].number if compacted.revisions else None,
-            'next_revision_number': compacted.next_revision_number,
-            'next_event_sequence': compacted.next_event_sequence,
+            "dry_run": False,
+            "pruned_revisions": len(prune_revisions),
+            "pruned_events": len(orphaned_events),
+            "archive_path": str(archive_path),
+            "current_revision_id": compacted.current_revision_id,
+            "head_revision_number": compacted.revisions[-1].number if compacted.revisions else None,
+            "next_revision_number": compacted.next_revision_number,
+            "next_event_sequence": compacted.next_event_sequence,
         }

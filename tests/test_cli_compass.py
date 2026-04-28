@@ -30,141 +30,153 @@ from notebook_engine.craft import CommandCraftRenderer
 
 # ── Helpers ─────────────────────────────────────────────────────────────────
 
+
 def _schema_root() -> Path:
     return Path(__file__).resolve().parents[1]
 
 
 @pytest.fixture()
 def manifest_file(tmp_path: Path) -> Path:
-    return tmp_path / 'notebook.manifest.json'
+    return tmp_path / "notebook.manifest.json"
 
 
 # ── build_service + default_manifest_path ───────────────────────────────────
+
 
 class TestCLIFactory:
     def test_default_manifest_path_is_absolute(self):
         p = default_manifest_path()
         assert p.is_absolute()
-        assert p.name == 'notebook.manifest.json'
+        assert p.name == "notebook.manifest.json"
 
     def test_build_service_creates_manifest(self, tmp_path: Path):
-        svc = build_service(tmp_path / 'nb.manifest.json', craft_required=False)
+        svc = build_service(tmp_path / "nb.manifest.json", craft_required=False)
         assert svc is not None
-        assert (tmp_path / 'nb.manifest.json').exists()
+        assert (tmp_path / "nb.manifest.json").exists()
 
     def test_build_service_with_env_command(self, tmp_path: Path):
-        with patch.dict(os.environ, {'LO7_CRAFT_RENDER_COMMAND': '/usr/bin/echo'}):
-            svc = build_service(tmp_path / 'nb.manifest.json', craft_required=True)
+        with patch.dict(os.environ, {"LO7_CRAFT_RENDER_COMMAND": "/usr/bin/echo"}):
+            svc = build_service(tmp_path / "nb.manifest.json", craft_required=True)
             assert svc is not None
 
 
 # ── run_lo7_manifest ────────────────────────────────────────────────────────
 
+
 class TestLo7Manifest:
     def test_show_json(self, manifest_file: Path, capsys):
-        run_lo7_manifest(['--manifest-path', str(manifest_file), '--json', 'show'])
+        run_lo7_manifest(["--manifest-path", str(manifest_file), "--json", "show"])
         out = capsys.readouterr().out
         parsed = json.loads(out)
-        assert 'notebook_id' in parsed
-        assert 'current_revision_id' in parsed
+        assert "notebook_id" in parsed
+        assert "current_revision_id" in parsed
 
     def test_validate_json(self, manifest_file: Path, capsys):
-        run_lo7_manifest(['--manifest-path', str(manifest_file), '--json', 'validate'])
+        run_lo7_manifest(["--manifest-path", str(manifest_file), "--json", "validate"])
         out = capsys.readouterr().out
         parsed = json.loads(out)
-        assert 'craft_ready' in parsed
-        assert 'manifest_path' in parsed
+        assert "craft_ready" in parsed
+        assert "manifest_path" in parsed
 
     def test_watch_json(self, manifest_file: Path, capsys):
-        run_lo7_manifest(['--manifest-path', str(manifest_file), 'watch'])
+        run_lo7_manifest(["--manifest-path", str(manifest_file), "watch"])
         out = capsys.readouterr().out
         parsed = json.loads(out)
-        assert 'revision' in parsed
-        assert 'events' in parsed
+        assert "revision" in parsed
+        assert "events" in parsed
 
 
 # ── run_lo7_heatmap ─────────────────────────────────────────────────────────
 
+
 class TestLo7Heatmap:
     def test_heatmap_generates_html(self, manifest_file: Path, tmp_path: Path):
-        output = tmp_path / 'heatmap.html'
-        run_lo7_heatmap([
-            '--manifest-path', str(manifest_file),
-            '--output', str(output),
-        ])
+        output = tmp_path / "heatmap.html"
+        run_lo7_heatmap(
+            [
+                "--manifest-path",
+                str(manifest_file),
+                "--output",
+                str(output),
+            ]
+        )
         assert output.exists()
         content = output.read_text()
-        assert 'LO7 Heatmap' in content
-        assert '<html' in content
+        assert "LO7 Heatmap" in content
+        assert "<html" in content
 
 
 # ── run_lo7_compass ─────────────────────────────────────────────────────────
 
+
 class TestLo7Compass:
     def test_metrics_json(self, manifest_file: Path, capsys):
-        run_lo7_compass(['--manifest-path', str(manifest_file), '--json', 'metrics'])
+        run_lo7_compass(["--manifest-path", str(manifest_file), "--json", "metrics"])
         out = capsys.readouterr().out
         parsed = json.loads(out)
-        assert 'density' in parsed
-        assert 'cluster_spread' in parsed
-        assert 'margin_adherence' in parsed
-        assert 'gesture_velocity_proxy' in parsed
+        assert "density" in parsed
+        assert "cluster_spread" in parsed
+        assert "margin_adherence" in parsed
+        assert "gesture_velocity_proxy" in parsed
 
     def test_status_json(self, manifest_file: Path, capsys):
-        run_lo7_compass(['--manifest-path', str(manifest_file), '--json', 'status'])
+        run_lo7_compass(["--manifest-path", str(manifest_file), "--json", "status"])
         out = capsys.readouterr().out
         parsed = json.loads(out)
-        assert 'renderer' in parsed
-        assert 'last_profile' in parsed
+        assert "renderer" in parsed
+        assert "last_profile" in parsed
 
 
 class TestLo7ManifestDiff:
     def test_diff_json(self, manifest_file: Path, tmp_path: Path, capsys):
-        other = tmp_path / 'other.json'
-        other.write_text(json.dumps({'current_revision_id': 'rev-other', 'blocks': []}), encoding='utf-8')
-        run_lo7_manifest(['--manifest-path', str(manifest_file), 'diff', str(other)])
+        other = tmp_path / "other.json"
+        other.write_text(json.dumps({"current_revision_id": "rev-other", "blocks": []}), encoding="utf-8")
+        run_lo7_manifest(["--manifest-path", str(manifest_file), "diff", str(other)])
         out = capsys.readouterr().out
         parsed = json.loads(out)
-        assert 'current_revision' in parsed
-        assert 'other_revision' in parsed
-        assert 'block_delta' in parsed
+        assert "current_revision" in parsed
+        assert "other_revision" in parsed
+        assert "block_delta" in parsed
 
 
 class TestLo7CompassRenderAndEmitBridge:
     def test_render_json(self, manifest_file: Path, capsys):
         from notebook_engine.craft import CraftRenderResult
-        with patch.object(CommandCraftRenderer, 'render') as mock_render:
+
+        with patch.object(CommandCraftRenderer, "render") as mock_render:
             mock_render.return_value = CraftRenderResult(
-                renderer='craft-server', profile='default',
-                artifact_path='/tmp/fake.png', metadata={},
+                renderer="craft-server",
+                profile="default",
+                artifact_path="/tmp/fake.png",
+                metadata={},
             )
-            run_lo7_compass(['--manifest-path', str(manifest_file), '--json', 'render'])
+            run_lo7_compass(["--manifest-path", str(manifest_file), "--json", "render"])
         out = capsys.readouterr().out
         parsed = json.loads(out)
-        assert parsed['renderer'] == 'craft-server'
-        assert 'artifact' in parsed
+        assert parsed["renderer"] == "craft-server"
+        assert "artifact" in parsed
 
     def test_emit_bridge_json(self, manifest_file: Path, capsys):
-        run_lo7_compass(['--manifest-path', str(manifest_file), '--json', 'emit-bridge'])
+        run_lo7_compass(["--manifest-path", str(manifest_file), "--json", "emit-bridge"])
         out = capsys.readouterr().out
         parsed = json.loads(out)
-        assert parsed['payload']['schemaVersion'] == 'gruff-proportion-v1'
-        assert 'artifact' in parsed
-        artifact_path = Path(parsed['artifact']['path'])
+        assert parsed["payload"]["schemaVersion"] == "gruff-proportion-v1"
+        assert "artifact" in parsed
+        artifact_path = Path(parsed["artifact"]["path"])
         assert artifact_path.exists()
 
 
 class TestLo7Compact:
     def test_compact_dry_run_json(self, manifest_file: Path, capsys):
-        run_lo7_compact(['--manifest-path', str(manifest_file), '--dry-run', '--json'])
+        run_lo7_compact(["--manifest-path", str(manifest_file), "--dry-run", "--json"])
         out = capsys.readouterr().out
         parsed = json.loads(out)
-        assert 'current_revision_id' in parsed
-        assert 'counts' in parsed
+        assert "current_revision_id" in parsed
+        assert "counts" in parsed
 
     def test_compact_execute_json(self, manifest_file: Path, capsys):
-        run_lo7_compact(['--manifest-path', str(manifest_file), '--execute', '--json'])
+        run_lo7_compact(["--manifest-path", str(manifest_file), "--execute", "--json"])
         out = capsys.readouterr().out
         parsed = json.loads(out)
-        assert 'dry_run' in parsed
-        assert 'pruned_revisions' in parsed
+        assert "dry_run" in parsed
+        assert "pruned_revisions" in parsed
