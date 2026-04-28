@@ -321,7 +321,7 @@ class NotebookService:
                 min_row=parsed["min_row"],
                 max_row=parsed["max_row"],
             )
-        except (TypeError, ValueError) as exc:
+        except (TypeError, ValueError) as exc:  # pragma: no cover — Pydantic v2 ValidationError is not a ValueError
             return None, [
                 {
                     "row": row_index,

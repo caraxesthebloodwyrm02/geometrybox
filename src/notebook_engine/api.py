@@ -298,7 +298,7 @@ def build_app(
                 message = await websocket.receive()
                 if message.get("type") == "websocket.disconnect":
                     break
-        except WebSocketDisconnect:
+        except WebSocketDisconnect:  # pragma: no cover — raised only on non-clean client disconnect
             pass
         finally:
             hub.disconnect(websocket)

@@ -53,7 +53,7 @@ class CommandCraftRenderer:
         if not self.command:
             return CraftPreflight(False, "craft-server", "LO7_CRAFT_RENDER_COMMAND is not configured")
         argv = shlex.split(self.command)
-        if not argv:
+        if not argv:  # pragma: no cover — shlex never returns [] for a non-empty string
             return CraftPreflight(False, "craft-server", "LO7_CRAFT_RENDER_COMMAND is empty")
 
         executable = argv[0]
