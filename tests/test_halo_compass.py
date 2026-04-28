@@ -12,18 +12,14 @@ Covers:
 
 from __future__ import annotations
 
-import math
-import os
 from pathlib import Path
 
 import pytest
 import yaml
 
-from notebook_engine.grid import GridConfig, UniversalGrid
-from notebook_engine.manifest import CompassMetrics
-from notebook_engine.bridge import build_gruff_payload, GruffCompassPayload
-from notebook_engine.manifest import NotebookManifest, create_default_manifest
-
+from notebook_engine.bridge import GruffCompassPayload, build_gruff_payload
+from notebook_engine.grid import GridConfig
+from notebook_engine.manifest import CompassMetrics, create_default_manifest
 
 # ── Heatmap node data (from mtime scan 2026-04-28) ─────────────────────────
 

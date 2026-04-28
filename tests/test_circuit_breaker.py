@@ -9,7 +9,6 @@ import pytest
 from notebook_engine.circuit_breaker import BreakerConfig, BreakerRegistry, CircuitBreaker, State
 from notebook_engine.errors import UpstreamError
 
-
 # ---------------------------------------------------------------------------
 # Fixtures
 # ---------------------------------------------------------------------------

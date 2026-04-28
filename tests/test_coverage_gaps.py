@@ -10,16 +10,13 @@ Coverage targets:
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
-from uuid import uuid4
 
 import pytest
 from pydantic import ValidationError
 
 from notebook_engine.blocks import (
     ALLOWED_TONES,
-    Block,
     BlockCreate,
     BlockValidationError,
     InMemoryBlockStore,
@@ -30,12 +27,9 @@ from notebook_engine.blocks import (
 from notebook_engine.craft import CommandCraftRenderer
 from notebook_engine.grid import BlockBounds, CellCoord, GridConfig, UniversalGrid
 from notebook_engine.manifest import (
-    CompassMetrics,
-    NotebookManifest,
     create_default_manifest,
 )
-from notebook_engine.test_doubles import FakeCraftRenderer, make_notebook_service
-
+from notebook_engine.test_doubles import make_notebook_service
 
 # ═══════════════════════════════════════════════════════════════════════════
 # blocks.py — BlockValidationError.to_request_error()
@@ -393,3 +387,62 @@ class TestCraftPreflightEdge:
         pf = renderer.preflight()
         assert pf.ready is True
         assert str(script) in pf.detail
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# service.py — audit_enabled env-var toggle
+# ═══════════════════════════════════════════════════════════════════════════
+
+
+class TestAuditEnvVarToggle:
+    def test_audit_disabled_via_env(self, tmp_path: Path, monkeypatch):
+        monkeypatch.setenv('LO7_DISABLE_AUDIT_EMIT', 'true')
+        from notebook_engine.craft import CommandCraftRenderer
+        from notebook_engine.service import NotebookService
+        svc = NotebookService(
+            manifest_path=tmp_path / 'nb.json',
+            craft_renderer=CommandCraftRenderer(command=None),
+            schema_path=tmp_path / 'schemas' / 'trust-event-v1.schema.json',
+            bridge_schema_path=tmp_path / 'schemas' / 'gruff-proportion-v1.schema.json',
+            manifest_schema_path=tmp_path / 'schemas' / 'notebook-manifest-v1.schema.json',
+            craft_required=False,
+        )
+        assert svc._audit_enabled is False
+
+    def test_audit_enabled_when_env_not_set(self, tmp_path: Path, monkeypatch):
+        monkeypatch.delenv('LO7_DISABLE_AUDIT_EMIT', raising=False)
+        from notebook_engine.craft import CommandCraftRenderer
+        from notebook_engine.service import NotebookService
+        svc = NotebookService(
+            manifest_path=tmp_path / 'nb.json',
+            craft_renderer=CommandCraftRenderer(command=None),
+            schema_path=tmp_path / 'schemas' / 'trust-event-v1.schema.json',
+            bridge_schema_path=tmp_path / 'schemas' / 'gruff-proportion-v1.schema.json',
+            manifest_schema_path=tmp_path / 'schemas' / 'notebook-manifest-v1.schema.json',
+            craft_required=False,
+        )
+        assert svc._audit_enabled is True
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# service.py — import_csv empty rows / None fieldnames
+# ═══════════════════════════════════════════════════════════════════════════
+
+
+class TestImportCsvEdgeCases:
+    def test_empty_rows_after_header(self, tmp_path: Path):
+        svc = make_notebook_service(tmp_path)
+        # Valid header but no data rows
+        csv_text = 'min_col,max_col,min_row,max_row,label,tone\n'
+        result = svc.import_csv(csv_text, dry_run=True, partial=False)
+        assert result['valid_count'] == 0
+        assert result['imported_count'] == 0
+        assert result.get('aborted') is None
+
+    def test_none_fieldnames_is_handled(self, tmp_path: Path):
+        svc = make_notebook_service(tmp_path)
+        # csv with no header produces None fieldnames
+        csv_text = '\n2,4,1,2,X,amber\n'
+        result = svc.import_csv(csv_text, dry_run=True, partial=False)
+        assert result['aborted'] is True
+        assert result['valid_count'] == 0

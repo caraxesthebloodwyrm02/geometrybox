@@ -8,14 +8,13 @@ from __future__ import annotations
 #   CLOSED     — traffic flows; failures are counted
 #   OPEN       — traffic blocked; UpstreamError raised immediately
 #   HALF_OPEN  — one probe request allowed through to test recovery
-
 import functools
 import time
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Any, Callable
+from typing import Any
 
 import redis.asyncio as aioredis
 import structlog

@@ -1,0 +1,506 @@
+{
+  "$defs": {
+    "ArtifactRef": {
+      "additionalProperties": false,
+      "properties": {
+        "artifact_type": {
+          "title": "Artifact Type",
+          "type": "string"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "created_at": {
+          "title": "Created At",
+          "type": "string"
+        },
+        "profile": {
+          "default": "default",
+          "title": "Profile",
+          "type": "string"
+        },
+        "metadata": {
+          "additionalProperties": true,
+          "title": "Metadata",
+          "type": "object"
+        }
+      },
+      "required": [
+        "artifact_type",
+        "path"
+      ],
+      "title": "ArtifactRef",
+      "type": "object"
+    },
+    "Block": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "min_col": {
+          "minimum": 0,
+          "title": "Min Col",
+          "type": "integer"
+        },
+        "max_col": {
+          "minimum": 0,
+          "title": "Max Col",
+          "type": "integer"
+        },
+        "min_row": {
+          "minimum": 0,
+          "title": "Min Row",
+          "type": "integer"
+        },
+        "max_row": {
+          "minimum": 0,
+          "title": "Max Row",
+          "type": "integer"
+        },
+        "label": {
+          "default": "",
+          "maxLength": 80,
+          "title": "Label",
+          "type": "string"
+        },
+        "tone": {
+          "default": "amber",
+          "maxLength": 24,
+          "minLength": 1,
+          "title": "Tone",
+          "type": "string"
+        },
+        "created_at": {
+          "title": "Created At",
+          "type": "string"
+        },
+        "updated_at": {
+          "title": "Updated At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "min_col",
+        "max_col",
+        "min_row",
+        "max_row"
+      ],
+      "title": "Block",
+      "type": "object"
+    },
+    "CompassMetrics": {
+      "additionalProperties": false,
+      "properties": {
+        "density": {
+          "default": 0.0,
+          "title": "Density",
+          "type": "number"
+        },
+        "tone_distribution": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "title": "Tone Distribution",
+          "type": "object"
+        },
+        "cluster_spread": {
+          "default": 0.0,
+          "title": "Cluster Spread",
+          "type": "number"
+        },
+        "margin_adherence": {
+          "default": 1.0,
+          "title": "Margin Adherence",
+          "type": "number"
+        },
+        "gesture_velocity_proxy": {
+          "default": 0.0,
+          "title": "Gesture Velocity Proxy",
+          "type": "number"
+        },
+        "revision_churn": {
+          "default": 0.0,
+          "title": "Revision Churn",
+          "type": "number"
+        },
+        "block_dispersion": {
+          "default": 0.0,
+          "title": "Block Dispersion",
+          "type": "number"
+        },
+        "block_count": {
+          "default": 0,
+          "title": "Block Count",
+          "type": "integer"
+        },
+        "block_area_total": {
+          "default": 0,
+          "title": "Block Area Total",
+          "type": "integer"
+        }
+      },
+      "title": "CompassMetrics",
+      "type": "object"
+    },
+    "CompassState": {
+      "additionalProperties": false,
+      "properties": {
+        "renderer": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Renderer"
+        },
+        "last_profile": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Profile"
+        },
+        "last_rendered_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Rendered At"
+        },
+        "last_error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Error"
+        },
+        "last_metrics": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CompassMetrics"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "last_artifacts": {
+          "items": {
+            "$ref": "#/$defs/ArtifactRef"
+          },
+          "title": "Last Artifacts",
+          "type": "array"
+        }
+      },
+      "title": "CompassState",
+      "type": "object"
+    },
+    "GridConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "cell_px": {
+          "default": 24,
+          "exclusiveMinimum": 0,
+          "title": "Cell Px",
+          "type": "integer"
+        },
+        "margin_cols": {
+          "default": 2,
+          "minimum": 0,
+          "title": "Margin Cols",
+          "type": "integer"
+        },
+        "cols": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": 40,
+          "title": "Cols"
+        },
+        "rows": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": 30,
+          "title": "Rows"
+        }
+      },
+      "title": "GridConfig",
+      "type": "object"
+    },
+    "IntegrationMetadata": {
+      "additionalProperties": false,
+      "properties": {
+        "compass": {
+          "$ref": "#/$defs/CompassState"
+        },
+        "heatmap_artifacts": {
+          "items": {
+            "$ref": "#/$defs/ArtifactRef"
+          },
+          "title": "Heatmap Artifacts",
+          "type": "array"
+        },
+        "bridge_payload_ref": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ArtifactRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "validation_warnings": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Validation Warnings",
+          "type": "array"
+        }
+      },
+      "title": "IntegrationMetadata",
+      "type": "object"
+    },
+    "NotebookEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "event_id": {
+          "title": "Event Id",
+          "type": "string"
+        },
+        "revision_id": {
+          "title": "Revision Id",
+          "type": "string"
+        },
+        "timestamp": {
+          "title": "Timestamp",
+          "type": "string"
+        },
+        "actor": {
+          "default": "system",
+          "title": "Actor",
+          "type": "string"
+        },
+        "kind": {
+          "title": "Kind",
+          "type": "string"
+        },
+        "summary": {
+          "title": "Summary",
+          "type": "string"
+        },
+        "data": {
+          "additionalProperties": true,
+          "title": "Data",
+          "type": "object"
+        }
+      },
+      "required": [
+        "event_id",
+        "revision_id",
+        "kind",
+        "summary"
+      ],
+      "title": "NotebookEvent",
+      "type": "object"
+    },
+    "NotebookRevision": {
+      "additionalProperties": false,
+      "properties": {
+        "revision_id": {
+          "title": "Revision Id",
+          "type": "string"
+        },
+        "number": {
+          "minimum": 0,
+          "title": "Number",
+          "type": "integer"
+        },
+        "parent_revision_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Parent Revision Id"
+        },
+        "created_at": {
+          "title": "Created At",
+          "type": "string"
+        },
+        "actor": {
+          "default": "system",
+          "title": "Actor",
+          "type": "string"
+        },
+        "summary": {
+          "title": "Summary",
+          "type": "string"
+        },
+        "event_id": {
+          "title": "Event Id",
+          "type": "string"
+        },
+        "snapshot_hash": {
+          "title": "Snapshot Hash",
+          "type": "string"
+        }
+      },
+      "required": [
+        "revision_id",
+        "number",
+        "summary",
+        "event_id",
+        "snapshot_hash"
+      ],
+      "title": "NotebookRevision",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "notebook-manifest-v1",
+      "default": "notebook-manifest-v1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "notebook_id": {
+      "title": "Notebook Id",
+      "type": "string"
+    },
+    "board_title": {
+      "default": "LO7 Notebook",
+      "title": "Board Title",
+      "type": "string"
+    },
+    "created_at": {
+      "title": "Created At",
+      "type": "string"
+    },
+    "updated_at": {
+      "title": "Updated At",
+      "type": "string"
+    },
+    "grid": {
+      "$ref": "#/$defs/GridConfig"
+    },
+    "blocks": {
+      "items": {
+        "$ref": "#/$defs/Block"
+      },
+      "title": "Blocks",
+      "type": "array"
+    },
+    "revisions": {
+      "items": {
+        "$ref": "#/$defs/NotebookRevision"
+      },
+      "title": "Revisions",
+      "type": "array"
+    },
+    "events": {
+      "items": {
+        "$ref": "#/$defs/NotebookEvent"
+      },
+      "title": "Events",
+      "type": "array"
+    },
+    "current_revision_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Current Revision Id"
+    },
+    "next_revision_number": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Next Revision Number",
+      "type": "integer"
+    },
+    "next_event_sequence": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Next Event Sequence",
+      "type": "integer"
+    },
+    "max_revisions": {
+      "default": 100,
+      "minimum": 1,
+      "title": "Max Revisions",
+      "type": "integer"
+    },
+    "max_events": {
+      "default": 200,
+      "minimum": 1,
+      "title": "Max Events",
+      "type": "integer"
+    },
+    "archive_path": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Archive Path"
+    },
+    "integration": {
+      "$ref": "#/$defs/IntegrationMetadata"
+    }
+  },
+  "title": "NotebookManifest",
+  "type": "object"
+}

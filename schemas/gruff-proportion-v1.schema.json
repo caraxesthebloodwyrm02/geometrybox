@@ -1,0 +1,110 @@
+{
+  "$defs": {
+    "GruffSequence": {
+      "additionalProperties": false,
+      "properties": {
+        "stepName": {
+          "title": "Stepname",
+          "type": "string"
+        },
+        "stepIndex": {
+          "minimum": 0,
+          "title": "Stepindex",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "stepName",
+        "stepIndex"
+      ],
+      "title": "GruffSequence",
+      "type": "object"
+    },
+    "GruffWeights": {
+      "additionalProperties": false,
+      "properties": {
+        "sound": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Sound",
+          "type": "number"
+        },
+        "gesture": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Gesture",
+          "type": "number"
+        },
+        "calculation": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Calculation",
+          "type": "number"
+        }
+      },
+      "required": [
+        "sound",
+        "gesture",
+        "calculation"
+      ],
+      "title": "GruffWeights",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "default": "gruff-proportion-v1",
+      "title": "Schemaversion",
+      "type": "string"
+    },
+    "generatedAt": {
+      "title": "Generatedat",
+      "type": "string"
+    },
+    "audioDrive": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Audiodrive",
+      "type": "number"
+    },
+    "theta": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Theta",
+      "type": "number"
+    },
+    "weights": {
+      "$ref": "#/$defs/GruffWeights"
+    },
+    "sequence": {
+      "$ref": "#/$defs/GruffSequence"
+    },
+    "manifest": {
+      "additionalProperties": true,
+      "title": "Manifest",
+      "type": "object"
+    },
+    "compass": {
+      "additionalProperties": true,
+      "title": "Compass",
+      "type": "object"
+    },
+    "provenance": {
+      "additionalProperties": true,
+      "title": "Provenance",
+      "type": "object"
+    }
+  },
+  "required": [
+    "audioDrive",
+    "theta",
+    "weights",
+    "sequence",
+    "manifest",
+    "compass",
+    "provenance"
+  ],
+  "title": "GruffCompassPayload",
+  "type": "object"
+}

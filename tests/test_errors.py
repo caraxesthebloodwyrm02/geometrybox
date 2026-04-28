@@ -20,7 +20,6 @@ from notebook_engine.errors import (
     register_handlers,
 )
 
-
 # ---------------------------------------------------------------------------
 # Minimal app fixture — wired with register_handlers
 # ---------------------------------------------------------------------------

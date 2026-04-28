@@ -27,17 +27,13 @@ from __future__ import annotations
 
 import json
 import os
-import stat
 from pathlib import Path
 
 import pytest
 
 from notebook_engine.blocks import BlockCreate
 from notebook_engine.manifest import (
-    NotebookEvent,
     NotebookManifest,
-    NotebookRevision,
-    create_default_manifest,
 )
 from notebook_engine.service import NotebookService
 
@@ -255,6 +251,31 @@ def test_archive_failure_leaves_manifest_intact(service: NotebookService, monkey
     manifest_after = svc.get_manifest()
     manifest_text_after = manifest_after.model_dump_json()
     assert manifest_text_before == manifest_text_after, 'Manifest must be untouched on archive failure'
+
+
+def test_manifest_write_failure_after_archive_succeeds(service: NotebookService, monkeypatch) -> None:
+    """Simulating manifest-write failure (archive succeeds, manifest fails) raises RuntimeError."""
+    svc, _ = _populated_service(service)
+    manifest_before = svc.get_manifest()
+    manifest_text_before = manifest_before.model_dump_json()
+
+    call_counter = [0]
+
+    def fail_on_manifest_fsync(fd: int) -> None:
+        call_counter[0] += 1
+        # Archive path: 2 fsyncs (file + dir). Manifest path starts at call 3.
+        if call_counter[0] >= 3:
+            raise OSError(28, 'No space left on device')
+
+    monkeypatch.setattr(os, 'fsync', fail_on_manifest_fsync)
+
+    with pytest.raises(RuntimeError, match='Failed to write manifest'):
+        svc.compact(dry_run=False)
+
+    # Manifest must be unchanged — archive was written but manifest was not
+    manifest_after = svc.get_manifest()
+    manifest_text_after = manifest_after.model_dump_json()
+    assert manifest_text_before == manifest_text_after, 'Manifest must be untouched on manifest-write failure'
 
 
 # ─────────────────────────────────────────────────────────────────────────────

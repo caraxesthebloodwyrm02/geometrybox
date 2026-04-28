@@ -2,14 +2,12 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any
 
 import httpx
 import pytest
 
 from notebook_engine.api import build_app
 from notebook_engine.blocks import BlockCreate
-
 from notebook_engine.test_doubles import make_notebook_service
 
 

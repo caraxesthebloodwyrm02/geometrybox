@@ -6,6 +6,7 @@ import asyncio
 import json
 from pathlib import Path
 from typing import Any
+from unittest import mock
 
 import httpx
 import pytest
@@ -22,7 +23,7 @@ class InProcessWebSocket:
         self._outgoing: asyncio.Queue[str] = asyncio.Queue()
         self._task: asyncio.Task[None] | None = None
 
-    async def __aenter__(self) -> 'InProcessWebSocket':
+    async def __aenter__(self) -> InProcessWebSocket:
         scope = {
             'type': 'websocket',
             'asgi': {'version': '3.0'},
@@ -199,3 +200,25 @@ def test_live_notebook_hub_broadcast_includes_evt_ids() -> None:
     hub = LiveNotebookHub(send_timeout_s=1.0)
     assert hub.next_evt_id() == 1
     assert hub.next_evt_id() == 2
+
+
+@pytest.mark.anyio
+async def test_ws_broadcast_stale_connection_cleaned_up() -> None:
+    """WebSocket that times out on send_json is removed from connections."""
+    hub = LiveNotebookHub(send_timeout_s=0.01)
+    slow_ws = mock.MagicMock()
+    slow_ws.send_json = mock.MagicMock(side_effect=TimeoutError('slow'))
+    hub._connections.add(slow_ws)
+    await hub.broadcast('test.event', {'key': 'val'})
+    assert slow_ws not in hub._connections
+
+
+@pytest.mark.anyio
+async def test_ws_broadcast_generic_exception_cleaned_up() -> None:
+    """WebSocket that raises generic Exception is removed from connections."""
+    hub = LiveNotebookHub(send_timeout_s=1.0)
+    buggy_ws = mock.MagicMock()
+    buggy_ws.send_json = mock.MagicMock(side_effect=Exception('boom'))
+    hub._connections.add(buggy_ws)
+    await hub.broadcast('test.event', {'key': 'val'})
+    assert buggy_ws not in hub._connections

@@ -63,7 +63,7 @@ def build_app(
     redis_url: str | None = None,
     rate_limit: RateLimitConfig | None = None,
 ) -> FastAPI:
-    from notebook_engine.rate_limiter import RateLimitConfig, install_rate_limiter
+    from notebook_engine.rate_limiter import install_rate_limiter
 
     service.startup_preflight()
     static_dir = Path(__file__).resolve().parent / 'static'
