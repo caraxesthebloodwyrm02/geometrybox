@@ -15,7 +15,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from notebook_engine.blocks import (
+from gruff.blocks import (
     ALLOWED_TONES,
     BlockCreate,
     BlockValidationError,
@@ -24,12 +24,12 @@ from notebook_engine.blocks import (
     create_block_for_grid,
     normalize_block_create,
 )
-from notebook_engine.craft import CommandCraftRenderer
-from notebook_engine.grid import BlockBounds, CellCoord, GridConfig, UniversalGrid
-from notebook_engine.manifest import (
+from gruff.craft import CommandCraftRenderer
+from gruff.grid import BlockBounds, CellCoord, GridConfig, UniversalGrid
+from gruff.manifest import (
     create_default_manifest,
 )
-from notebook_engine.test_doubles import make_notebook_service
+from gruff.test_doubles import make_notebook_service
 
 # ═══════════════════════════════════════════════════════════════════════════
 # blocks.py — BlockValidationError.to_request_error()
@@ -396,9 +396,9 @@ class TestCraftPreflightEdge:
 
 class TestAuditEnvVarToggle:
     def test_audit_disabled_via_env(self, tmp_path: Path, monkeypatch):
-        monkeypatch.setenv("LO7_DISABLE_AUDIT_EMIT", "true")
-        from notebook_engine.craft import CommandCraftRenderer
-        from notebook_engine.service import NotebookService
+        monkeypatch.setenv("GRUFF_DISABLE_AUDIT_EMIT", "true")
+        from gruff.craft import CommandCraftRenderer
+        from gruff.service import NotebookService
 
         svc = NotebookService(
             manifest_path=tmp_path / "nb.json",
@@ -411,9 +411,9 @@ class TestAuditEnvVarToggle:
         assert svc._audit_enabled is False
 
     def test_audit_enabled_when_env_not_set(self, tmp_path: Path, monkeypatch):
-        monkeypatch.delenv("LO7_DISABLE_AUDIT_EMIT", raising=False)
-        from notebook_engine.craft import CommandCraftRenderer
-        from notebook_engine.service import NotebookService
+        monkeypatch.delenv("GRUFF_DISABLE_AUDIT_EMIT", raising=False)
+        from gruff.craft import CommandCraftRenderer
+        from gruff.service import NotebookService
 
         svc = NotebookService(
             manifest_path=tmp_path / "nb.json",

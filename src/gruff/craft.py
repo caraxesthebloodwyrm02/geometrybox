@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Protocol
 
-from notebook_engine.manifest import ArtifactRef, CompassMetrics, NotebookManifest
+from gruff.manifest import ArtifactRef, CompassMetrics, NotebookManifest
 
 
 @dataclass
@@ -51,10 +51,10 @@ class CommandCraftRenderer:
 
     def preflight(self) -> CraftPreflight:
         if not self.command:
-            return CraftPreflight(False, "craft-server", "LO7_CRAFT_RENDER_COMMAND is not configured")
+            return CraftPreflight(False, "craft-server", "GRUFF_CRAFT_RENDER_COMMAND is not configured")
         argv = shlex.split(self.command)
         if not argv:  # pragma: no cover — shlex never returns [] for a non-empty string
-            return CraftPreflight(False, "craft-server", "LO7_CRAFT_RENDER_COMMAND is empty")
+            return CraftPreflight(False, "craft-server", "GRUFF_CRAFT_RENDER_COMMAND is empty")
 
         executable = argv[0]
         resolved = shutil.which(executable) if not Path(executable).exists() else executable

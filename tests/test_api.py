@@ -6,9 +6,9 @@ from pathlib import Path
 import httpx
 import pytest
 
-from notebook_engine.api import build_app
-from notebook_engine.blocks import BlockCreate
-from notebook_engine.test_doubles import make_notebook_service
+from gruff.api import build_app
+from gruff.blocks import BlockCreate
+from gruff.test_doubles import make_notebook_service
 
 
 @pytest.fixture
@@ -315,7 +315,7 @@ async def test_notebook_mutation_emits_audit_event(tmp_path: Path) -> None:
     payload = json.loads(lines[-1])
     assert payload["tool"] == "block.create"
     assert payload["status"] == "success"
-    assert payload["metadata"]["entity_id"] == "notebook-engine"
+    assert payload["metadata"]["entity_id"] == "gruff"
 
 
 @pytest.mark.anyio
@@ -473,7 +473,7 @@ async def test_health_dashboard_without_redis(client: httpx.AsyncClient) -> None
     res = await client.get("/api/health/dashboard")
     assert res.status_code == 200
     body = res.json()
-    assert body["service"] == "notebook-engine"
+    assert body["service"] == "gruff"
     assert body["version"] == "0.2.0"
     assert body["uptime_seconds"] >= 0
     assert body["redis"]["connected"] is False

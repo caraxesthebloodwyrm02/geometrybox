@@ -4,7 +4,7 @@ import pytest
 from fastapi import FastAPI
 from starlette.testclient import TestClient
 
-from notebook_engine.errors import (
+from gruff.errors import (
     APIError,
     AuthError,
     ConflictError,

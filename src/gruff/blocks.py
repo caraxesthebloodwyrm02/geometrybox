@@ -6,7 +6,7 @@ from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
-from notebook_engine.grid import BlockBounds
+from gruff.grid import BlockBounds
 
 ALLOWED_TONES = {"amber", "mint", "azure", "rose", "slate"}
 

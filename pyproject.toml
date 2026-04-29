@@ -1,7 +1,7 @@
 [project]
-name = "notebook-engine"
+name = "gruff"
 version = "0.2.0"
-description = "GRUFF Geometry Box — LO7 notebook runtime · python-craft spine"
+description = "GRUFF Geometry Box — collaborative notebook runtime with manifest persistence and compass rendering"
 requires-python = ">=3.11"
 # Color palette: aligned with Vision/GRID design tokens
 #   primary  → amber-500  #F59E0B   (--amber-500)
@@ -24,11 +24,11 @@ dependencies = [
 
 # ── PEP 735 Dependency Groups (uv-native · not wheel-shipped) ────────
 # Install a group: uv sync --group <name>
-# Compose groups:  uv sync --group lo7-full
+# Compose groups:  uv sync --group full
 [dependency-groups]
 
 # Scope: compass — visualization + token-aware rendering
-# Use when: running lo7-compass CLI or rendering gruff_compass_x output
+# Use when: running gruff-compass CLI or rendering gruff_compass_x output
 compass = [
     "rich>=13.7.0",
     "tiktoken>=0.12.0",
@@ -52,9 +52,9 @@ craft = [
     "networkx>=3.0",
 ]
 
-# Scope: lo7-full — complete notebook runtime (compose all functional groups)
-# Use when: running notebook-engine in production or building dist wheel
-lo7-full = [
+# Scope: full — complete notebook runtime (compose all functional groups)
+# Use when: running gruff in production or building dist wheel
+full = [
     { include-group = "compass" },
     { include-group = "bridge" },
     { include-group = "craft" },
@@ -77,18 +77,18 @@ dev = [
 ]
 
 [project.scripts]
-notebook-engine = "notebook_engine.main:main"
-lo7-manifest = "notebook_engine.cli:run_lo7_manifest"
-lo7-heatmap  = "notebook_engine.cli:run_lo7_heatmap"
-lo7-compass  = "notebook_engine.cli:run_lo7_compass"
-lo7-compact  = "notebook_engine.cli:run_lo7_compact"
+gruff = "gruff.main:main"
+gruff-manifest = "gruff.cli:run_gruff_manifest"
+gruff-heatmap  = "gruff.cli:run_gruff_heatmap"
+gruff-compass  = "gruff.cli:run_gruff_compass"
+gruff-compact  = "gruff.cli:run_gruff_compact"
 
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/notebook_engine"]
+packages = ["src/gruff"]
 
 [tool.pytest.ini_options]
 testpaths  = ["tests"]

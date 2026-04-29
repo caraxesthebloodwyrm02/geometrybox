@@ -6,8 +6,8 @@ from unittest.mock import patch
 import fakeredis.aioredis
 import pytest
 
-from notebook_engine.circuit_breaker import BreakerConfig, BreakerRegistry, CircuitBreaker, State
-from notebook_engine.errors import UpstreamError
+from gruff.circuit_breaker import BreakerConfig, BreakerRegistry, CircuitBreaker, State
+from gruff.errors import UpstreamError
 
 # ---------------------------------------------------------------------------
 # Fixtures
@@ -84,7 +84,7 @@ class TestStateTransitions:
                 async with breaker.protect():
                     raise RuntimeError("boom")
 
-        with patch("notebook_engine.circuit_breaker.time") as mock_time:
+        with patch("gruff.circuit_breaker.time") as mock_time:
             mock_time.time.return_value = time.time() + 10
 
             async with breaker.protect():
@@ -100,7 +100,7 @@ class TestStateTransitions:
                 async with breaker.protect():
                     raise RuntimeError("boom")
 
-        with patch("notebook_engine.circuit_breaker.time") as mock_time:
+        with patch("gruff.circuit_breaker.time") as mock_time:
             mock_time.time.return_value = time.time() + 10
 
             with pytest.raises(RuntimeError):
@@ -167,7 +167,7 @@ class TestErrorIntegration:
                 pass
         first_retry = exc_info.value.retry_after
 
-        with patch("notebook_engine.circuit_breaker.time") as mock_time:
+        with patch("gruff.circuit_breaker.time") as mock_time:
             mock_time.time.return_value = time.time() + 1
             with pytest.raises(UpstreamError) as exc_info2:
                 async with breaker.protect():

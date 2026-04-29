@@ -1,30 +1,30 @@
-# notebook-engine (python-prototype)
+# gruff (python-prototype)
 
-This is the canonical LO7 notebook runtime. It owns manifest persistence, revisions, events, heatmap output, craft-backed compass renders, and Gruff bridge payload emission.
+This is the canonical GRUFF Geometry Box notebook runtime. It owns manifest persistence, revisions, events, heatmap output, craft-backed compass renders, and Gruff bridge payload emission.
 
 ## Run
 
 ```bash
 cd python-prototype
 uv sync --group dev
-uv run notebook-engine --manifest-path data/notebook.manifest.json --allow-missing-craft
+uv run gruff --manifest-path data/notebook.manifest.json --allow-missing-craft
 ```
 
 For strict craft mode:
 
 ```bash
-export LO7_CRAFT_RENDER_COMMAND="/absolute/path/to/craft-wrapper"
-uv run notebook-engine --manifest-path data/notebook.manifest.json
+export GRUFF_CRAFT_RENDER_COMMAND="/absolute/path/to/craft-wrapper"
+uv run gruff --manifest-path data/notebook.manifest.json
 ```
 
 ## CLI
 
 ```bash
-uv run lo7-manifest show --json
-uv run lo7-heatmap --output data/heatmap.html --json
-uv run lo7-compass metrics --json
-uv run lo7-compass render --profile diagnostic --json
-uv run lo7-compass emit-bridge --json
+uv run gruff-manifest show --json
+uv run gruff-heatmap --output data/heatmap.html --json
+uv run gruff-compass metrics --json
+uv run gruff-compass render --profile diagnostic --json
+uv run gruff-compass emit-bridge --json
 ```
 
 ## Test

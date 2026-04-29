@@ -7,9 +7,9 @@ import fakeredis.aioredis
 import httpx
 import pytest
 
-from notebook_engine.api import build_app
-from notebook_engine.circuit_breaker import BreakerConfig
-from notebook_engine.test_doubles import make_notebook_service
+from gruff.api import build_app
+from gruff.circuit_breaker import BreakerConfig
+from gruff.test_doubles import make_notebook_service
 
 
 async def _send_lifespan(app, event_type: str) -> None:
@@ -96,7 +96,7 @@ class TestBreakerHttpResponses:
         registry = app.state.breakers
         breaker = registry.breaker("recovery-svc", BreakerConfig(failure_threshold=2, recovery_timeout=1))
 
-        with mock.patch("notebook_engine.circuit_breaker.time") as mock_time:
+        with mock.patch("gruff.circuit_breaker.time") as mock_time:
             base_time = 1000.0
             mock_time.time.return_value = base_time
 
@@ -142,7 +142,7 @@ class TestHealthDashboard:
         res = await client.get("/api/health/dashboard")
         assert res.status_code == 200
         body = res.json()
-        assert body["service"] == "notebook-engine"
+        assert body["service"] == "gruff"
         assert body["version"] == "0.2.0"
         assert body["uptime_seconds"] >= 0
         assert body["redis"]["connected"] is True

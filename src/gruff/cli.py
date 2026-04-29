@@ -5,9 +5,9 @@ import json
 import os
 from pathlib import Path
 
-from notebook_engine.craft import CommandCraftRenderer
-from notebook_engine.grid import GridConfig
-from notebook_engine.service import NotebookService
+from gruff.craft import CommandCraftRenderer
+from gruff.grid import GridConfig
+from gruff.service import NotebookService
 
 
 def default_manifest_path() -> Path:
@@ -24,7 +24,7 @@ def build_service(manifest_path: Path | None = None, *, craft_required: bool = T
         manifest_path=manifest_path or default_manifest_path(),
         grid_config=GridConfig(),
         craft_renderer=CommandCraftRenderer(
-            command=None if not craft_required else os.environ.get("LO7_CRAFT_RENDER_COMMAND")
+            command=None if not craft_required else os.environ.get("GRUFF_CRAFT_RENDER_COMMAND")
         ),
         schema_path=root / "schemas" / "trust-event-v1.schema.json",
         bridge_schema_path=root / "schemas" / "gruff-proportion-v1.schema.json",
@@ -40,8 +40,8 @@ def _print_payload(payload: object, *, as_json: bool) -> None:
     print(payload)
 
 
-def run_lo7_manifest(argv: list[str] | None = None) -> None:
-    parser = argparse.ArgumentParser(prog="lo7-manifest")
+def run_gruff_manifest(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(prog="gruff-manifest")
     parser.add_argument("--manifest-path", type=Path, default=default_manifest_path())
     parser.add_argument("--json", action="store_true")
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -84,8 +84,8 @@ def run_lo7_manifest(argv: list[str] | None = None) -> None:
         _print_payload(payload, as_json=True)
 
 
-def run_lo7_heatmap(argv: list[str] | None = None) -> None:
-    parser = argparse.ArgumentParser(prog="lo7-heatmap")
+def run_gruff_heatmap(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(prog="gruff-heatmap")
     parser.add_argument("--manifest-path", type=Path, default=default_manifest_path())
     parser.add_argument("--output", type=Path, default=default_manifest_path().parent / "heatmap.html")
     parser.add_argument("--json", action="store_true")
@@ -99,8 +99,8 @@ def run_lo7_heatmap(argv: list[str] | None = None) -> None:
     )
 
 
-def run_lo7_compass(argv: list[str] | None = None) -> None:
-    parser = argparse.ArgumentParser(prog="lo7-compass")
+def run_gruff_compass(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(prog="gruff-compass")
     parser.add_argument("--manifest-path", type=Path, default=default_manifest_path())
     parser.add_argument("--json", action="store_true")
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -129,9 +129,9 @@ def run_lo7_compass(argv: list[str] | None = None) -> None:
         _print_payload(service.emit_bridge_payload(), as_json=True if args.json else True)
 
 
-def run_lo7_compact(argv: list[str] | None = None) -> None:
+def run_gruff_compact(argv: list[str] | None = None) -> None:
     """Compact command: estimate or execute manifest retention policy."""
-    parser = argparse.ArgumentParser(prog="lo7-compact")
+    parser = argparse.ArgumentParser(prog="gruff-compact")
     parser.add_argument("--manifest-path", type=Path, default=default_manifest_path())
     parser.add_argument("--max-revisions", type=int, default=None, help="Override max_revisions retention knob")
     parser.add_argument("--max-events", type=int, default=None, help="Override max_events retention knob")

@@ -7,7 +7,7 @@ from unittest import mock
 
 import pytest
 
-from notebook_engine.main import main, parse_args
+from gruff.main import main, parse_args
 
 
 class TestParseArgs:
@@ -40,7 +40,7 @@ class TestParseArgs:
 
     def test_default_manifest_path_fallback(self) -> None:
         """Test that default manifest path is used when not specified."""
-        from notebook_engine.cli import default_manifest_path
+        from gruff.cli import default_manifest_path
 
         args = parse_args([])
         assert args.manifest_path == default_manifest_path()
@@ -58,9 +58,9 @@ class TestMain:
     def mock_dependencies(self) -> mock.MagicMock:
         """Create mocked dependencies for main()."""
         with (
-            mock.patch("notebook_engine.main.build_service") as mock_build_service,
-            mock.patch("notebook_engine.main.build_app") as mock_build_app,
-            mock.patch("notebook_engine.main.uvicorn.run") as mock_uvicorn,
+            mock.patch("gruff.main.build_service") as mock_build_service,
+            mock.patch("gruff.main.build_app") as mock_build_app,
+            mock.patch("gruff.main.uvicorn.run") as mock_uvicorn,
         ):
             mock_service = mock.MagicMock()
             mock_build_service.return_value = mock_service
@@ -78,7 +78,7 @@ class TestMain:
         mock_build_service, mock_build_app, mock_uvicorn = mock_dependencies
 
         _args = ["--allow-missing-craft"] if allow_missing_craft else []
-        with mock.patch("notebook_engine.main.parse_args") as mock_parse_args:
+        with mock.patch("gruff.main.parse_args") as mock_parse_args:
             mock_parse_args.return_value = mock.MagicMock(
                 host="127.0.0.1",
                 port=8080,
@@ -104,16 +104,16 @@ class TestMain:
     def test_main_default_behavior(self) -> None:
         """Test main() with default arguments (craft_required=True)."""
         with (
-            mock.patch("notebook_engine.main.build_service") as mock_build_service,
-            mock.patch("notebook_engine.main.build_app") as mock_build_app,
-            mock.patch("notebook_engine.main.uvicorn.run") as mock_uvicorn,
+            mock.patch("gruff.main.build_service") as mock_build_service,
+            mock.patch("gruff.main.build_app") as mock_build_app,
+            mock.patch("gruff.main.uvicorn.run") as mock_uvicorn,
         ):
             mock_service = mock.MagicMock()
             mock_build_service.return_value = mock_service
             mock_app = mock.MagicMock()
             mock_build_app.return_value = mock_app
 
-            with mock.patch("notebook_engine.main.parse_args") as mock_parse_args:
+            with mock.patch("gruff.main.parse_args") as mock_parse_args:
                 mock_parse_args.return_value = mock.MagicMock(
                     host="127.0.0.1",
                     port=8080,
@@ -143,7 +143,7 @@ class TestMainGuard:
         """Test the main guard executes via subprocess (ensures it calls main())."""
         # Use subprocess to run the module as __main__ to avoid pytest import conflicts
         result = subprocess.run(
-            [sys.executable, "-m", "notebook_engine.main", "--help"],
+            [sys.executable, "-m", "gruff.main", "--help"],
             capture_output=True,
             text=True,
             cwd=str(Path(__file__).parent.parent),

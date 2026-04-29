@@ -5,9 +5,9 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from notebook_engine.craft import CraftPreflight, CraftRenderResult
-from notebook_engine.grid import GridConfig
-from notebook_engine.service import NotebookService
+from gruff.craft import CraftPreflight, CraftRenderResult
+from gruff.grid import GridConfig
+from gruff.service import NotebookService
 
 
 class FakeCraftRenderer:

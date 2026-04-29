@@ -37,7 +37,7 @@ discard.
 ### 2. gruff workspace — large unstaged surface, commit or prune decision needed
 
 **What:** `/home/irfankabir/gruff/workspace` shows 40+ modified/untracked items under
-`python-prototype/`. These represent the entire LO7 notebook engine work done this session and prior
+`python-prototype/`. These represent the entire GRUFF Geometry Box notebook runtime work done this session and prior
 sessions: all source modules, all new tests, new config files (`.pre-commit-config.yaml`,
 `NOTEBOOK_SETUP.md`, `CASCADE.md`, `AGENT_INSTRUCTIONS.md`, `schemas/`, `.github/`), and the updated
 `uv.lock`. The gruff workspace repo hasn't ingested any of this work into a commit.
@@ -262,7 +262,7 @@ If the former, verify it landed in the right commit; if deleted, no action neede
 
 ### 18. Rust prototype next steps (gruff `.claude-progress.md`)
 
-**What:** The gruff `.claude-progress.md` documents a completed Rust notebook-engine baseline
+**What:** The gruff `.claude-progress.md` documents a completed Rust gruff baseline
 (committed as `04164dd` on `rust-prototype-scaffolding`). Noted next steps: Go prototype, WebSocket
 bridge, persistent storage.
 

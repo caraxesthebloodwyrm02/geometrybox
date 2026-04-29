@@ -3,7 +3,7 @@ from uuid import UUID
 import pytest
 from pydantic import ValidationError
 
-from notebook_engine.blocks import (
+from gruff.blocks import (
     BlockCreate,
     BlockValidationError,
     InMemoryBlockStore,

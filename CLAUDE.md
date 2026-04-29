@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-# notebook-engine — LO7 Notebook Runtime
+# gruff — GRUFF Geometry Box
 
 A manifest-first, Python-native runtime for collaborative notebook editing with manifest persistence, optimistic concurrency control, compass rendering, and Gruff bridge integration. This is the canonical implementation; Go/Rust runtimes remain frozen at grid baselines until feature parity is explicitly scoped.
 
@@ -13,10 +13,10 @@ A manifest-first, Python-native runtime for collaborative notebook editing with 
 uv sync --group dev
 
 # Development server (includes WebSocket endpoint)
-uv run notebook-engine --manifest-path data/notebook.manifest.json --allow-missing-craft
+uv run gruff --manifest-path data/notebook.manifest.json --allow-missing-craft
 
-# With strict craft renderer (requires LO7_CRAFT_RENDER_COMMAND env var)
-uv run notebook-engine --manifest-path data/notebook.manifest.json
+# With strict craft renderer (requires GRUFF_CRAFT_RENDER_COMMAND env var)
+uv run gruff --manifest-path data/notebook.manifest.json
 
 # Run tests (275 pass in ~1.75s)
 uv run pytest -q
@@ -31,10 +31,10 @@ uv run ruff check src tests
 uv run ruff format src tests
 
 # CLI tools
-uv run lo7-manifest show --json                    # inspect manifest
-uv run lo7-compass render --profile diagnostic    # render compass output
-uv run lo7-compass emit-bridge --json              # emit Gruff bridge payload
-uv run lo7-heatmap --output data/heatmap.html     # generate heatmap
+uv run gruff-manifest show --json                    # inspect manifest
+uv run gruff-compass render --profile diagnostic    # render compass output
+uv run gruff-compass emit-bridge --json              # emit Gruff bridge payload
+uv run gruff-heatmap --output data/heatmap.html     # generate heatmap
 ```
 
 ## Architecture Overview
@@ -68,8 +68,8 @@ uv run lo7-heatmap --output data/heatmap.html     # generate heatmap
 - Loads/saves manifest with atomic writes (fsync guarantee)
 - Manages grid lifecycle: validates block mutations against margins
 - Implements concurrency: revision-based optimistic locking on block mutations and bulk CSV import
-- Emits audit events to `~/.echoes/audit.ndjson` (hookable path via `LO7_AUDIT_PATH`)
-- Bridges compass rendering via `CraftRenderer` subprocess abstraction (configurable via `LO7_CRAFT_RENDER_COMMAND`)
+- Emits audit events to `~/.echoes/audit.ndjson` (hookable path via `GRUFF_AUDIT_PATH`)
+- Bridges compass rendering via `CraftRenderer` subprocess abstraction (configurable via `GRUFF_CRAFT_RENDER_COMMAND`)
 - Exports markdown, heatmap, and Gruff bridge payloads
 
 **`CraftRenderer`** (craft.py):
@@ -104,7 +104,7 @@ uv run lo7-heatmap --output data/heatmap.html     # generate heatmap
 ## Module Organization
 
 ```
-src/notebook_engine/
+src/gruff/
 ├── main.py              # CLI entrypoint (argparse); uvicorn config
 ├── api.py               # FastAPI app factory; middleware stack (CORS, structlog)
 ├── service.py           # NotebookService class; manifest I/O, mutations, exports
@@ -116,7 +116,7 @@ src/notebook_engine/
 ├── rate_limiter.py      # RateLimiter token bucket
 ├── bridge.py            # GruffCompassPayload serialization
 ├── errors.py            # ErrorEnvelope (structured error responses); typed exceptions
-├── cli.py               # CLI: lo7-manifest, lo7-heatmap, lo7-compass subcommands
+├── cli.py               # CLI: gruff-manifest, gruff-heatmap, gruff-compass subcommands
 ├── test_doubles.py      # Fixtures: make_notebook_service, no-op CraftRenderer
 └── static/              # HTML/JS statics (notebook UI)
 
@@ -195,9 +195,9 @@ Full reference in `docs/notebook-engine-guide.md` (markdown+WebSocket protocol).
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `LO7_CRAFT_RENDER_COMMAND` | (none) | Path to craft wrapper binary; required unless `--allow-missing-craft` set |
-| `LO7_AUDIT_PATH` | `~/.echoes/audit.ndjson` | Append-only audit log destination |
-| `LO7_DISABLE_AUDIT_EMIT` | (false) | Skip audit writes if set to true/1/yes/on |
+| `GRUFF_CRAFT_RENDER_COMMAND` | (none) | Path to craft wrapper binary; required unless `--allow-missing-craft` set |
+| `GRUFF_AUDIT_PATH` | `~/.echoes/audit.ndjson` | Append-only audit log destination |
+| `GRUFF_DISABLE_AUDIT_EMIT` | (false) | Skip audit writes if set to true/1/yes/on |
 | `REDIS_URL` | (none, use in-memory) | Redis connection for circuit-breaker state; circuit-breaker used iff provided |
 
 ## Dependency Groups
@@ -207,9 +207,9 @@ Full reference in `docs/notebook-engine-guide.md` (markdown+WebSocket protocol).
 - `bridge`: aiohttp, pyyaml, httpx (Gruff payload emission)
 - `craft`: scikit-learn, networkx (ML spine for compass fold_contrast)
 - `resilience`: redis[asyncio] (optional circuit-breaker state store)
-- `lo7-full`: compose all functional groups (production wheel)
+- `full`: compose all functional groups (production wheel)
 
-Install with: `uv sync --group <name>` or `uv sync --group lo7-full` for all.
+Install with: `uv sync --group <name>` or `uv sync --group full` for all.
 
 ## Pre-Commit Hooks
 

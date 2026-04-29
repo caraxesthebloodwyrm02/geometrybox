@@ -11,17 +11,17 @@ from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
-from notebook_engine.blocks import (
+from gruff.blocks import (
     ALLOWED_TONES,
     Block,
     BlockCreate,
     normalize_block_create,
     utc_now,
 )
-from notebook_engine.bridge import GruffCompassPayload, build_gruff_payload, persist_payload
-from notebook_engine.craft import CraftRenderer
-from notebook_engine.grid import BlockBounds, GridConfig, UniversalGrid
-from notebook_engine.manifest import (
+from gruff.bridge import GruffCompassPayload, build_gruff_payload, persist_payload
+from gruff.craft import CraftRenderer
+from gruff.grid import BlockBounds, GridConfig, UniversalGrid
+from gruff.manifest import (
     CompassMetrics,
     NotebookEvent,
     NotebookManifest,
@@ -65,11 +65,11 @@ class NotebookService:
         self._max_inline_history = max(2, max_inline_history)
         self._history_archive_path = manifest_path.with_name(manifest_path.name + ".history.jsonl")
         if audit_enabled is None:
-            disabled = os.environ.get("LO7_DISABLE_AUDIT_EMIT", "").strip().lower()
+            disabled = os.environ.get("GRUFF_DISABLE_AUDIT_EMIT", "").strip().lower()
             audit_enabled = disabled not in {"1", "true", "yes", "on"}
         self._audit_enabled = audit_enabled
         self._audit_path = audit_path or Path(
-            os.environ.get("LO7_AUDIT_PATH", str(Path.home() / ".echoes" / "audit.ndjson"))
+            os.environ.get("GRUFF_AUDIT_PATH", str(Path.home() / ".echoes" / "audit.ndjson"))
         )
         self._manifest = self._load_manifest()
 
@@ -79,7 +79,7 @@ class NotebookService:
         tool: str,
         status: str = "success",
         metadata: dict[str, Any] | None = None,
-        source: str = "notebook-engine",
+        source: str = "gruff",
     ) -> None:
         if not self._audit_enabled:
             return
@@ -89,9 +89,9 @@ class NotebookService:
             "tool": tool,
             "status": status,
             "metadata": {
-                "entity_id": "notebook-engine",
-                "server_id": "notebook-engine",
-                "actor": "notebook-engine",
+                "entity_id": "gruff",
+                "server_id": "gruff",
+                "actor": "gruff",
                 **(metadata or {}),
             },
         }

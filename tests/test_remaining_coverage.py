@@ -22,14 +22,14 @@ import fakeredis.aioredis
 import httpx
 import pytest
 
-from notebook_engine.api import build_app, get_registry
-from notebook_engine.blocks import BlockCreate, BlockValidationError, normalize_block_create
-from notebook_engine.circuit_breaker import CircuitBreaker, State
-from notebook_engine.cli import run_lo7_compact
-from notebook_engine.craft import CommandCraftRenderer
-from notebook_engine.manifest import CompassMetrics, create_default_manifest
-from notebook_engine.service import NotebookService
-from notebook_engine.test_doubles import FakeCraftRenderer, make_notebook_service
+from gruff.api import build_app, get_registry
+from gruff.blocks import BlockCreate, BlockValidationError, normalize_block_create
+from gruff.circuit_breaker import CircuitBreaker, State
+from gruff.cli import run_gruff_compact
+from gruff.craft import CommandCraftRenderer
+from gruff.manifest import CompassMetrics, create_default_manifest
+from gruff.service import NotebookService
+from gruff.test_doubles import FakeCraftRenderer, make_notebook_service
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -378,20 +378,20 @@ class TestCircuitBreakerInvalidStateFallback:
 class TestLo7CompactRetentionOverrides:
     def test_max_revisions_override_applies(self, tmp_path: Path, capsys):
         manifest_file = tmp_path / "nb.manifest.json"
-        run_lo7_compact(["--manifest-path", str(manifest_file), "--max-revisions", "10", "--json"])
+        run_gruff_compact(["--manifest-path", str(manifest_file), "--max-revisions", "10", "--json"])
         out = json.loads(capsys.readouterr().out)
         assert "counts" in out  # dry-run format
 
     def test_max_events_override_applies(self, tmp_path: Path, capsys):
         manifest_file = tmp_path / "nb.manifest.json"
-        run_lo7_compact(["--manifest-path", str(manifest_file), "--max-events", "50", "--json"])
+        run_gruff_compact(["--manifest-path", str(manifest_file), "--max-events", "50", "--json"])
         out = json.loads(capsys.readouterr().out)
         assert "counts" in out  # dry-run format
 
     def test_archive_path_override_applies(self, tmp_path: Path, capsys):
         manifest_file = tmp_path / "nb.manifest.json"
         custom_archive = tmp_path / "custom.archive.json"
-        run_lo7_compact([
+        run_gruff_compact([
             "--manifest-path", str(manifest_file),
             "--max-revisions", "3",
             "--archive-path", str(custom_archive),

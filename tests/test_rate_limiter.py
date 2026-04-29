@@ -7,9 +7,9 @@ import fakeredis.aioredis
 import httpx
 import pytest
 
-from notebook_engine.api import build_app
-from notebook_engine.rate_limiter import RateLimitConfig, _client_id
-from notebook_engine.test_doubles import make_notebook_service
+from gruff.api import build_app
+from gruff.rate_limiter import RateLimitConfig, _client_id
+from gruff.test_doubles import make_notebook_service
 
 
 class TestClientId:

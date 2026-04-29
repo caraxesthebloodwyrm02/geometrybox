@@ -1,4 +1,4 @@
-from notebook_engine.grid import BlockBounds, GridConfig, UniversalGrid
+from gruff.grid import BlockBounds, GridConfig, UniversalGrid
 
 
 def test_quantize_whole_cells() -> None:

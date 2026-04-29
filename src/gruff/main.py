@@ -7,8 +7,8 @@ from pathlib import Path
 import structlog
 import uvicorn
 
-from notebook_engine.api import build_app
-from notebook_engine.cli import build_service, default_manifest_path
+from gruff.api import build_app
+from gruff.cli import build_service, default_manifest_path
 
 structlog.configure(
     processors=[
@@ -26,11 +26,11 @@ structlog.configure(
     cache_logger_on_first_use=True,
 )
 logging.basicConfig(format="%(message)s", level=logging.INFO)
-logger = structlog.get_logger("notebook-engine")
+logger = structlog.get_logger("gruff")
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="notebook-engine")
+    parser = argparse.ArgumentParser(description="gruff")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8080)
     parser.add_argument("--manifest-path", type=Path, default=default_manifest_path())

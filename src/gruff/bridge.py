@@ -7,7 +7,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from notebook_engine.manifest import ArtifactRef, CompassMetrics, NotebookManifest
+from gruff.manifest import ArtifactRef, CompassMetrics, NotebookManifest
 
 
 def utc_now() -> str:

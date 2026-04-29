@@ -11,8 +11,8 @@ from unittest import mock
 import httpx
 import pytest
 
-from notebook_engine.api import LiveNotebookHub, build_app
-from notebook_engine.test_doubles import FakeCraftRenderer, make_notebook_service
+from gruff.api import LiveNotebookHub, build_app
+from gruff.test_doubles import FakeCraftRenderer, make_notebook_service
 
 
 class InProcessWebSocket:

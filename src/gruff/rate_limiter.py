@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from notebook_engine.errors import ErrorDetail, RateLimitError, _envelope
+from gruff.errors import ErrorDetail, RateLimitError, _envelope
 
 
 @dataclass

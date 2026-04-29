@@ -7,8 +7,8 @@ from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from notebook_engine.blocks import Block
-from notebook_engine.grid import GridConfig
+from gruff.blocks import Block
+from gruff.grid import GridConfig
 
 SchemaVersion = Literal["notebook-manifest-v1"]
 

@@ -19,7 +19,7 @@ from typing import Any
 import redis.asyncio as aioredis
 import structlog
 
-from notebook_engine.errors import UpstreamError
+from gruff.errors import UpstreamError
 
 logger = structlog.get_logger(__name__)
 

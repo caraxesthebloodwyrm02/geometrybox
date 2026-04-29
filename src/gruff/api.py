@@ -12,14 +12,14 @@ from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.websockets import WebSocketDisconnect
 
-from notebook_engine.blocks import Block, BlockCreate, BlockValidationError
-from notebook_engine.errors import ConflictError, NotFoundError, ServiceUnavailableError, register_handlers
-from notebook_engine.manifest import NotebookManifest
-from notebook_engine.service import NotebookService
+from gruff.blocks import Block, BlockCreate, BlockValidationError
+from gruff.errors import ConflictError, NotFoundError, ServiceUnavailableError, register_handlers
+from gruff.manifest import NotebookManifest
+from gruff.service import NotebookService
 
 if TYPE_CHECKING:
-    from notebook_engine.circuit_breaker import BreakerRegistry
-    from notebook_engine.rate_limiter import RateLimitConfig
+    from gruff.circuit_breaker import BreakerRegistry
+    from gruff.rate_limiter import RateLimitConfig
 
 
 class LiveNotebookHub:
@@ -65,7 +65,7 @@ def build_app(
     redis_url: str | None = None,
     rate_limit: RateLimitConfig | None = None,
 ) -> FastAPI:
-    from notebook_engine.rate_limiter import install_rate_limiter
+    from gruff.rate_limiter import install_rate_limiter
 
     service.startup_preflight()
     static_dir = Path(__file__).resolve().parent / "static"
@@ -76,7 +76,7 @@ def build_app(
     if redis_url is not None:
         import redis.asyncio as aioredis
 
-        from notebook_engine.circuit_breaker import BreakerRegistry
+        from gruff.circuit_breaker import BreakerRegistry
 
         @asynccontextmanager
         async def _lifespan(app: FastAPI):
@@ -88,7 +88,7 @@ def build_app(
 
         lifespan = _lifespan
 
-    app = FastAPI(title="notebook-engine", version="0.2.0", lifespan=lifespan)
+    app = FastAPI(title="gruff", version="0.2.0", lifespan=lifespan)
     app.state.started_at = time.time()
     install_rate_limiter(app, config=rate_limit)
     register_handlers(app)

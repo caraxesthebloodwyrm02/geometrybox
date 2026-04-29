@@ -32,11 +32,11 @@ from pathlib import Path
 
 import pytest
 
-from notebook_engine.blocks import BlockCreate
-from notebook_engine.manifest import (
+from gruff.blocks import BlockCreate
+from gruff.manifest import (
     NotebookManifest,
 )
-from notebook_engine.service import NotebookService
+from gruff.service import NotebookService
 
 
 class FakeCraftRenderer:

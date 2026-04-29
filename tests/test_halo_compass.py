@@ -17,9 +17,9 @@ from pathlib import Path
 import pytest
 import yaml
 
-from notebook_engine.bridge import GruffCompassPayload, build_gruff_payload
-from notebook_engine.grid import GridConfig
-from notebook_engine.manifest import CompassMetrics, create_default_manifest
+from gruff.bridge import GruffCompassPayload, build_gruff_payload
+from gruff.grid import GridConfig
+from gruff.manifest import CompassMetrics, create_default_manifest
 
 # ── Heatmap node data (from mtime scan 2026-04-28) ─────────────────────────
 

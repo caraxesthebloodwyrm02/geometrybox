@@ -18,9 +18,9 @@ from pathlib import Path
 
 import pytest
 
-from notebook_engine.craft import CommandCraftRenderer, CraftRenderResult
-from notebook_engine.manifest import ArtifactRef, CompassMetrics, create_default_manifest
-from notebook_engine.test_doubles import FakeCraftRenderer, make_notebook_service
+from gruff.craft import CommandCraftRenderer, CraftRenderResult
+from gruff.manifest import ArtifactRef, CompassMetrics, create_default_manifest
+from gruff.test_doubles import FakeCraftRenderer, make_notebook_service
 
 # ── CraftRenderResult.to_artifact() ────────────────────────────────────────
 
