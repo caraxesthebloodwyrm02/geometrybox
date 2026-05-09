@@ -15,3 +15,5 @@ build/
 .coverage
 api_error_handling_framework.html
 data/
+.audit/
+SYSTEM_PROMPT_AUDIT.md
